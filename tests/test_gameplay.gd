@@ -3,6 +3,7 @@ extends SceneTree
 const ResidentDataScript = preload("res://scripts/resident_data.gd")
 const RelationshipGraphScript = preload("res://scripts/relationship_graph.gd")
 const GameManagerScript = preload("res://scripts/game_manager.gd")
+const DebugScene = preload("res://tests/debug_ui.tscn")
 var _failures: int = 0
 
 func _init() -> void:
@@ -12,6 +13,9 @@ func _run() -> void:
 	_test_resident_data()
 	_test_relationship_graph()
 	_test_game_manager()
+	_test_successful_full_playthrough()
+	await _test_night_ack_timeout()
+	await _test_debug_ui()
 	if _failures == 0:
 		print("PASS: all gameplay checks")
 		quit(0)
@@ -107,6 +111,7 @@ func _test_game_manager() -> void:
 	_check(game.get_view_state()["day"] == 1 and game.get_view_state()["energy"] == 3, "new game starts at day one with three energy")
 	var initial_view: Dictionary = game.get_view_state()
 	var arjun_view: Dictionary = initial_view["residents"][0]
+	_check(arjun_view["id"] == "arjun", "view state includes stable resident IDs")
 	_check(not arjun_view.has("interests"), "view state omits undiscovered interests")
 	var listened: Dictionary = game.listen("arjun")
 	_check(listened["code"] == "interests_revealed" and game.get_view_state()["energy"] == 2, "first listen costs one energy and reveals interests")
@@ -158,4 +163,123 @@ func _test_game_manager() -> void:
 		game.complete_night()
 	_check(game.get_view_state()["day"] == 7 and game.get_view_state()["phase"] == "FINISHED" and not game.get_view_state()["won"], "seventh night ends in failure when victory is unmet")
 	game.free()
+
+func _solution_action(game, action: String, first_id: String, second_id: String = "") -> void:
+	var result: Dictionary
+	match action:
+		"listen":
+			result = game.listen(first_id)
+		"help":
+			result = game.help_resident(first_id)
+		"introduce":
+			result = game.introduce(first_id, second_id)
+	_check(bool(result["ok"]), "solution %s %s %s" % [action, first_id, second_id])
+
+func _finish_solution_day(game, expected_day: int, expected_connections: Array[Dictionary] = []) -> void:
+	var night_result: Dictionary = game.sleep()
+	_check(night_result["connections"] == expected_connections, "solution night %d ripple: %s" % [expected_day, str(expected_connections)])
+	_check(game.complete_night(), "solution night %d acknowledgement" % expected_day)
+
+func _test_successful_full_playthrough() -> void:
+	var game = GameManagerScript.new()
+	game.start_game()
+	print("SOLUTION DAY 1: Listen to Arjun, Kabir, and Meera.")
+	_solution_action(game, "listen", "arjun")
+	_solution_action(game, "listen", "kabir")
+	_solution_action(game, "listen", "meera")
+	_check(game.get_view_state()["energy"] == 0, "solution day 1 spends exactly three energy")
+	_finish_solution_day(game, 1)
+	_check(game.get_view_state()["energy"] == 3, "day 2 energy resets to three without carryover")
+
+	print("SOLUTION DAY 2: Listen to Rohan, Diya, and Sana.")
+	_solution_action(game, "listen", "rohan")
+	_solution_action(game, "listen", "diya")
+	_solution_action(game, "listen", "sana")
+	_check(game.get_view_state()["energy"] == 0, "solution day 2 spends exactly three energy")
+	_finish_solution_day(game, 2)
+
+	print("SOLUTION DAY 3: Help Arjun twice and Kabir once.")
+	_solution_action(game, "help", "arjun")
+	_solution_action(game, "help", "arjun")
+	_solution_action(game, "help", "kabir")
+	_check(game.get_view_state()["energy"] == 0, "solution day 3 spends exactly three energy")
+	_finish_solution_day(game, 3)
+
+	print("SOLUTION DAY 4: Help Meera twice and Rohan once.")
+	_solution_action(game, "help", "meera")
+	_solution_action(game, "help", "meera")
+	_solution_action(game, "help", "rohan")
+	_check(game.get_view_state()["energy"] == 0, "solution day 4 spends exactly three energy")
+	_finish_solution_day(game, 4)
+
+	print("SOLUTION DAY 5: Help Diya once and Sana twice.")
+	_solution_action(game, "help", "diya")
+	_solution_action(game, "help", "sana")
+	_solution_action(game, "help", "sana")
+	_check(game.get_view_state()["energy"] == 0, "solution day 5 spends exactly three energy")
+	_finish_solution_day(game, 5)
+
+	print("SOLUTION DAY 6: Introduce Arjun-Kabir, Kabir-Meera, and Meera-Diya; night ripple adds Arjun-Meera.")
+	_solution_action(game, "introduce", "arjun", "kabir")
+	_solution_action(game, "introduce", "kabir", "meera")
+	_solution_action(game, "introduce", "meera", "diya")
+	_check(game.get_view_state()["energy"] == 0, "solution day 6 spends exactly three energy")
+	_finish_solution_day(game, 6, [{"a": "arjun", "b": "meera"}])
+	_check(game.get_view_state()["day"] == 7 and game.get_view_state()["energy"] == 3, "day 7 starts with three energy")
+
+	print("SOLUTION DAY 7: Introduce Diya-Sana, Sana-Rohan, and Rohan-Arjun; acknowledge night 7 to win.")
+	_solution_action(game, "introduce", "diya", "sana")
+	_solution_action(game, "introduce", "sana", "rohan")
+	_solution_action(game, "introduce", "rohan", "arjun")
+	_check(game.get_view_state()["energy"] == 0, "solution day 7 spends exactly three energy")
+	var final_night: Dictionary = game.sleep()
+	_check(final_night["code"] == "night_started", "solution begins final night")
+	_check(game.complete_night(), "solution acknowledges final night")
+	var final_state: Dictionary = game.get_view_state()
+	_check(final_state["phase"] == "FINISHED" and final_state["won"], "full resource-constrained seven-day playthrough wins")
+	_check(final_state["friendships"].size() >= 6, "successful playthrough ends with required graph edges")
+	game.free()
+
+func _test_night_ack_timeout() -> void:
+	var game = GameManagerScript.new()
+	root.add_child(game)
+	game.sleep()
+	game._night_timer.start(0.01)
+	await create_timer(0.1).timeout
+	_check(game.get_view_state()["day"] == 2 and game.get_view_state()["phase"] == "DAY", "night timer fallback advances when animation is not acknowledged")
+	_check(not game.complete_night(), "late acknowledgement after fallback cannot advance twice")
+	game.queue_free()
+	await process_frame
+
+func _test_debug_ui() -> void:
+	var manager: Node = root.get_node("GameManager")
+	manager.start_game()
+	var debug_ui: Control = DebugScene.instantiate()
+	root.add_child(debug_ui)
+	await process_frame
+	var listen_button := debug_ui.find_child("Listen_arjun", true, false) as Button
+	var help_button := debug_ui.find_child("Help_arjun", true, false) as Button
+	var sleep_button := debug_ui.find_child("SleepButton", true, false) as Button
+	var complete_button := debug_ui.find_child("CompleteNightButton", true, false) as Button
+	var run_status := debug_ui.find_child("RunStatus", true, false) as Label
+	var condition_status := debug_ui.find_child("VictoryConditions", true, false) as Label
+	_check(listen_button != null and help_button != null and sleep_button != null and complete_button != null, "debug scene exposes Listen, Help, Sleep, and night acknowledgement")
+	_check(run_status != null and run_status.text.contains("Day 1 / 7") and condition_status.text.contains("connected"), "debug scene exposes progression and ending conditions")
+	if listen_button != null and help_button != null:
+		listen_button.emit_signal("pressed")
+		help_button.emit_signal("pressed")
+		help_button.emit_signal("pressed")
+		var details := debug_ui.find_child("Details_arjun", true, false) as Label
+		_check(details != null and details.text.contains("music, gaming") and details.text.contains("trust 2/2"), "debug UI refreshes discovered interests and trust")
+	if sleep_button != null and complete_button != null:
+		sleep_button.emit_signal("pressed")
+		_check(manager.get_view_state()["phase"] == "NIGHT" and not complete_button.disabled, "debug UI exposes pending ripple animation acknowledgement")
+		complete_button.emit_signal("pressed")
+		_check(manager.get_view_state()["day"] == 2 and manager.get_view_state()["energy"] == 3, "debug UI acknowledgement advances and refreshes the day")
+	var restart_button := debug_ui.find_child("RestartButton", true, false) as Button
+	if restart_button != null:
+		restart_button.emit_signal("pressed")
+		_check(manager.get_view_state()["day"] == 1 and manager.get_view_state()["energy"] == 3, "debug UI restart resets the game")
+	debug_ui.queue_free()
+	await process_frame
 

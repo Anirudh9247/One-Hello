@@ -27,7 +27,11 @@
 
 ## Remaining work / next milestone
 
-- A4: temporary debug UI and full resource-constrained puzzle solvability/playthrough validation.
+- **A4 complete:** `tests/debug_ui.tscn` and `tests/debug_ui.gd` provide an isolated UI for all six residents, hidden/revealed interests, trust, Listen/Help/Introduce, current edges/degrees/connectivity, ripple results, ending conditions, restart, sleep, and night acknowledgement. No Member B assets or scenes are used.
+- **A4 full solution verified:** Days 1–2 Listen to all residents; days 3–5 raise all trust thresholds; day 6 introduce Arjun–Kabir, Kabir–Meera, Meera–Diya, then the night ripple adds Arjun–Meera; day 7 introduce Diya–Sana, Sana–Rohan, Rohan–Arjun; acknowledge night 7 to win. Exactly 3 energy is spent each day, including Listen costs.
+- Existing 56 checks plus A4 full playthrough, timeout, and UI regressions now pass: 111 passing assertions.
+- Night timeout test triggers the actual Timer signal at a shortened test duration and confirms a late acknowledgement cannot advance twice.
+- A4 exposed that resident view snapshots omitted `id`, even though `INTERFACES.md` already specifies it. `GameManager.get_view_state()` now supplies that documented field; the public contract itself did not change.
 - A5: player movement and resident interaction; Member B corridor/HUD/animation integration when their files are available.
 - A6: Windows/Web exports and final disclosure/release checks.
 

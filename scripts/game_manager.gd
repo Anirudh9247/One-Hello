@@ -137,6 +137,7 @@ func get_view_state() -> Dictionary:
 	var resident_views: Array[Dictionary] = []
 	for resident_id in _residents.get_resident_ids():
 		var resident: Dictionary = _residents.get_resident(resident_id)
+		resident["id"] = resident_id
 		if not bool(resident["interests_discovered"]):
 			resident.erase("interests")
 		resident_views.append(resident)

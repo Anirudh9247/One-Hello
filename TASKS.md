@@ -32,8 +32,10 @@ Member A roadmap, updated after A0 corrections and A1-A3 implementation. Member 
 
 ## A4 — Testing and independent prototype
 
-- [ ] Build a temporary debug UI under `tests/` for all six residents and all gameplay actions.
-- [ ] Verify complete puzzle solvability with listening costs and a full seven-day playthrough.
+- [x] Build isolated `tests/debug_ui.tscn` and `tests/debug_ui.gd` for six residents, state, actions, graph/degree diagnostics, ripple output, ending rule, restart, and night acknowledgement.
+- [x] Verify complete puzzle solvability with Listen costs through a successful seven-day playthrough.
+- [x] Verify the unsuccessful seventh-night path, duplicate acknowledgements, actual timeout fallback, and UI action/state refresh.
+- [x] Rerun all 56 baseline checks and add A4 regression checks (111 total assertions pass).
 
 ## A5 — Player and integration
 
