@@ -49,15 +49,17 @@ Member A roadmap, updated after A0 corrections and A1-A3 implementation. Member 
 - [x] Guard night timeout callbacks across timeout, restart, and subsequent nights without changing the GameManager interface.
 - [x] Document the pending player-to-door boundary for Member B coordination.
 
-### Remaining A5 integration
+### A5.2 production integration
 
-- [ ] Integrate Member B corridor, resident doors, HUD, and animation only after coordination against `INTERFACES.md`.
-- [ ] Preserve Member B-owned files and inspect integration diffs.
+- [x] Integrate Member B corridor, resident doors, HUD, dialogue, friendship lights, and ending components on `integration/one-hello` without changing the original feature branches.
+- [x] Resolve door collision/group/metadata and Player-owned E routing; bind HUD modal locks.
+- [x] Add production-scene binding and interaction regression coverage.
+- [ ] Member B review of the integration and final visual polish.
 
 ## A6 — Release
 
 - [x] Prepare Windows x86_64 and single-thread Web export presets (export itself remains unverified).
-- [ ] Run full gameplay/playability checks.
-- [ ] Install matching export templates and smoke-test Windows and Web exports.
-- [ ] Verify complete Windows and Web builds after Member B integration.
+- [x] Run full gameplay/playability checks after production integration.
+- [x] Confirm Windows and Web export templates are installed and attempt smoke exports.
+- [ ] Verify exported Windows runtime and serve/test Web build in a browser.
 - [ ] Finalize AI disclosure and freeze the submission build.

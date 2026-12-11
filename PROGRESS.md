@@ -1,7 +1,44 @@
 # ONE HELLO — Project Progress
 
-**Updated:** 2026-12-11 (Asia/Calcutta)  
-**Scope completed:** A0-A4 plus the A5.1 independent player foundation, starting from shared baseline `bf941a9`.
+**Updated:** 2026-12-12 (Asia/Calcutta)
+**Scope completed:** A0-A4, A5.1, and local A5.2 integration on `integration/one-hello`.
+
+## A5.2 integration checkpoint — 2026-12-12
+
+- Verified starting refs: `main` at `bf941a9`, `feature/gameplay` at `d57dcaf`, and `origin/feature/experience` at `1c2577e`. Created local `integration/one-hello` from the Member A branch and merged Member B's feature branch there; original feature branches were not modified or pushed.
+- Preserved the previously uncommitted `project.godot` and untracked root `node_2d.tscn` before restoring project configuration. Both are recoverable from `.godot/pre_a52_backup/` and the pre-integration stash. The root temporary scene was not incorporated.
+- Fixed five invalid `Color("hex-without-#")` values in `scenes/corridor.tscn` by serializing equivalent RGBA colors. Fixed the inferred `active` local in `scripts/ui_manager.gd` with an explicit `bool` type.
+- Assembled `scenes/hostel.tscn` from Member B's corridor, HUD and existing player scene. The player now uses Member B's protagonist visual, is clamped to the corridor walk span, and faces its movement direction. The test scene retains its simple placeholder body.
+- Adapted door binding without changing the gameplay API: Member B door roots remain `Node2D` in `resident_doors`; their child `InteractionArea` nodes are layer 2/mask 1, group `resident_door`, with matching `resident_id` metadata. UIManager opens dialogue from Player's interaction signal. Door-owned E handling was removed from the route, avoiding duplicate E requests; `interact()` remains for FriendshipLights discovery.
+- UIManager locks Player during conversation, notebook and ending panels. Sleep is disabled while a modal is visible. Production notebook/dialogue trust is qualitative, interests stay hidden until discovered, and the ending no longer reports a numerical friendship total. GameManager data, public methods/signals, balance, resident IDs and puzzle rules are unchanged.
+- Updated the interface checklist to distinguish verified bindings from outstanding Member B review. Export presets now omit `preview/*` in addition to tests and build outputs.
+
+### A5.2 validation
+
+- Ran the Godot 4.8 headless editor import after integration changes: exit 0. The only environment warning is `Failed to read the root certificate store`.
+- Ran `..\Godot_v4.8-stable_win64_console.exe --headless --path . --log-file .godot/a52-gameplay.log --script res://tests/test_gameplay.gd`: 196 gameplay assertions passed (197 PASS lines including the suite completion line).
+- Ran `..\Godot_v4.8-stable_win64_console.exe --headless --path . --log-file .godot/a52-player.log --script res://tests/test_player.gd`: 16 player assertions passed (17 PASS lines including the suite completion line).
+- Added and ran `..\Godot_v4.8-stable_win64_console.exe --headless --path . --log-file .godot/a52-integration-final.log --script res://tests/test_production_integration.gd`: 20 production scene/door binding/player E conversation/Listen/modal/hidden-interest/relationship-light assertions passed (21 PASS lines including suite completion).
+- Ran the integrated main scene with `--headless --path . --quit-after 3`: exit 0, no scene/script/resource errors. The full game's visible window was not manually inspected in this environment; the computer-use screenshot service returned the Codex desktop surface for Godot window handles.
+- Windows Desktop and single-thread Web release exports both exited 0 with the installed Godot 4.8 templates. Outputs: `builds/OneHello.exe` and `builds/web/index.html` plus JS/WASM/PCK assets. Running the Windows executable with `--headless --quit-after 3` exited 0 but printed a separate inability to create `user://logs` in this sandbox. Web was not served in a browser, so browser controls/focus/resizing remain unverified.
+
+### Verified puzzle solution sequence
+
+1. Day 1: Listen to Arjun, Kabir, Meera.
+2. Day 2: Listen to Rohan, Diya, Sana.
+3. Day 3: Help Arjun twice and Kabir once.
+4. Day 4: Help Meera twice and Rohan once.
+5. Day 5: Help Diya once and Sana twice.
+6. Day 6: Introduce Arjun–Kabir, Kabir–Meera, Meera–Diya; the night ripple adds Arjun–Meera.
+7. Day 7: Introduce Diya–Sana, Sana–Rohan, Rohan–Arjun; acknowledge the seventh night to win.
+
+### Remaining A5.2/A6 work
+
+- Finish final post-edit reruns, inspect the complete Git diff, and create the authorized local integration commit. No push or merge to `main` is planned.
+- Member B review of their scene adaptations and an actual desktop visual playthrough remain outstanding. Web must be served and tested in a browser. Exports are pipeline smoke artifacts, not a release-ready submission.
+- Exact production launch from the repository root: `..\Godot_v4.8-stable_win64.exe --path .` (configured main scene: `res://scenes/hostel.tscn`).
+
+## Earlier checkpoints (historical; superseded by the A5.2 checkpoint above)
 
 ## Verified foundation
 

@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/corridor.tscn" id="1_corridor"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
+[ext_resource type="Script" path="res://preview/preview_player.gd" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/characters/protagonist_visual.tscn" id="4_visual"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_player"]
+radius = 18.0
+
+[node name="ExperiencePreview" type="Node2D"]
+
+[node name="Corridor" parent="." instance=ExtResource("1_corridor")]
+
+[node name="PreviewPlayer" type="CharacterBody2D" parent="."]
+position = Vector2(640, 570)
+script = ExtResource("3_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PreviewPlayer"]
+position = Vector2(0, -28)
+shape = SubResource("CircleShape2D_player")
+
+[node name="ProtagonistVisual" parent="PreviewPlayer" instance=ExtResource("4_visual")]

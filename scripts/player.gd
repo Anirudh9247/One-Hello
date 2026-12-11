@@ -6,6 +6,8 @@ signal resident_interaction_requested(resident_id: String)
 const RESIDENT_IDS: Array[String] = ["arjun", "kabir", "meera", "rohan", "diya", "sana"]
 
 @export var movement_speed: float = 220.0
+@export var corridor_min_x: float = 36.0
+@export var corridor_max_x: float = 1244.0
 
 var _game_manager: Node
 var _phase: String = "DAY"
@@ -17,6 +19,7 @@ func set_input_locked(locked: bool) -> void:
 	_input_locked = locked
 
 func _ready() -> void:
+	add_to_group("player")
 	_game_manager = get_node_or_null("/root/GameManager")
 	if _game_manager == null:
 		set_physics_process(false)
@@ -37,6 +40,10 @@ func _physics_process(_delta: float) -> void:
 		return
 	velocity = Vector2(Input.get_axis("move_left", "move_right") * movement_speed, 0.0)
 	move_and_slide()
+	global_position.x = clampf(global_position.x, corridor_min_x, corridor_max_x)
+	var visual := get_node_or_null("ProtagonistVisual") as Node2D
+	if visual != null and not is_zero_approx(velocity.x):
+		visual.scale.x = -1.0 if velocity.x < 0.0 else 1.0
 	_update_interaction_target()
 	if Input.is_action_just_pressed("interact") and is_instance_valid(_interaction_target):
 		resident_interaction_requested.emit(_resident_id(_interaction_target))

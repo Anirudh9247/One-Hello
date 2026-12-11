@@ -1,3 +1,14 @@
-[gd_scene format=3 uid="uid://dxv6k6w1qgcnt"]
+[gd_scene load_steps=5 format=3]
 
-[node name="Hostel" type="Node2D" unique_id=752647799]
+[ext_resource type="PackedScene" path="res://scenes/corridor.tscn" id="1_corridor"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
+
+[node name="Hostel" type="Node2D"]
+
+[node name="Corridor" parent="." instance=ExtResource("1_corridor")]
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(640, 566)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]

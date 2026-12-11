@@ -1,0 +1,34 @@
+{
+  "opening": {
+    "default": "A quiet pause, then a friendly hello.",
+    "arjun": "A few notes drift from inside. Arjun opens the door with a curious smile.",
+    "kabir": "Kabir answers from just inside, glad for a break in the afternoon.",
+    "meera": "Meera looks up from a small sketch and makes room for a conversation.",
+    "rohan": "Rohan opens the door with an easy grin and a little time to spare.",
+    "diya": "Diya sets her bookmark aside and welcomes the company.",
+    "sana": "Sana greets you warmly, her room lit by a soft desk lamp."
+  },
+  "listen": {
+    "revealed": "{name} brightens as the conversation finds its rhythm. They tell you about {interest_a} and {interest_b}.",
+    "repeat": "You pick up where the earlier conversation left off. {name} seems glad you remembered."
+  },
+  "help": {
+    "first": "You offer a hand without making a fuss. {name} looks relieved that someone noticed.",
+    "threshold": "You stay a little longer. {name} seems comfortable enough to share the moment with you."
+  },
+  "result_lines": {
+    "already_listened": "You pick up where the earlier conversation left off. They seem glad you remembered.",
+    "trust_increased": "A small act of help makes the conversation easier.",
+    "trust_already_sufficient": "They are comfortable with you already. You let the conversation breathe.",
+    "friendship_created": "{first} and {second} find an easy point of connection. A new string of light joins their doors.",
+    "incompatible": "The introduction does not quite click. {first} and {second} are polite, but the connection is not there today. One energy is spent on the attempt.",
+    "invalid_resident": "That resident is not available right now.",
+    "self_introduction": "You cannot introduce someone to themselves. Choose another resident.",
+    "duplicate_friendship": "{first} and {second} already know each other. Their connection is already there.",
+    "insufficient_trust": "{first} is not ready for an introduction yet. Spend a little more time getting to know them.",
+    "insufficient_energy": "You have used today's energy. Rest will bring a fresh start tomorrow.",
+    "wrong_phase": "The hallway is quiet for the night. Wait for morning before starting another conversation.",
+    "night_started": "The lights dim. Across the hallway, the residents' connections begin to glow.",
+    "friendship_created_fallback": "A new connection has joined the hallway."
+  }
+}
