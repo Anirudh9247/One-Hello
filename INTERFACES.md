@@ -97,6 +97,34 @@ Statistics keys: `listen_actions`, `help_actions`, `introduction_attempts`, `fri
 5. A 30-second one-shot manager timer calls `complete_night()` if the visual layer does not acknowledge. The method is idempotent, so a late callback cannot advance twice.
 6. Acknowledgement emits `night_completed`, then checks victory. If not won, night 7 finishes as a loss; otherwise the next day begins with 3 energy.
 
+## Proposed player-to-door boundary — pending Member B coordination
+
+This is the A5.1 placeholder contract. It is not production door integration and should be reviewed with Member B before their scenes are connected.
+
+- **Player node:** `CharacterBody2D` root with `scripts/player.gd`, plus a child `Area2D` named `InteractionArea`. Its circle shape detects resident doors on physics collision layer 2. Horizontal movement uses `move_left` / `move_right`; `interact` is E.
+- **Resident door node:** expected root type `Area2D`, in group `resident_door`, with its collision layer set to bit 2. Bind its exact resident ID through root metadata key `resident_id`, using only `arjun`, `kabir`, `meera`, `rohan`, `diya`, or `sana`. The Player ignores areas without the group and valid metadata ID.
+- **Player signals:** `interaction_target_changed(resident_id: String)` emits the nearest resident ID, or `""` when there is no eligible target. `resident_interaction_requested(resident_id: String)` emits on E while that resident is in range and phase is DAY. If equally near, the Player selects the first ID in the locked resident order listed above; this does not depend on physics overlap callback order.
+- **Action ownership:** the Player only requests the resident interaction. The UI/experience layer decides which action menu to show and calls the existing `GameManager` methods. The Player never changes trust, energy, interests, or friendships.
+- **Dialogue/modal lock:** when the experience layer opens a conversation or modal action panel, it calls `Player.set_input_locked(true)`; when it closes, it calls `Player.set_input_locked(false)`. This blocks movement and E requests while keeping the gameplay phase unchanged. The Player does not open or close dialogue itself.
+- **Phase behavior:** horizontal movement, target prompts, and E requests are disabled in NIGHT and FINISHED. DAY resumes after the manager's day-change signal. NIGHT/FINISHED locks remain authoritative even if the experience layer has not cleared its modal lock.
+- **Facing and animation:** the Player root is a `CharacterBody2D`; its signed horizontal `velocity.x` indicates movement direction while moving and is zero while stationary or phase-locked. No animation signal or visual node path is part of this proposal. Member B should confirm whether reading velocity is sufficient or a direction signal is needed before production integration.
+- **Door conversation lifecycle:** the door group/ID and target/request signals above are placeholders only. Member B should confirm their door node type, group or door-owned signal, ID binding, and how conversation open/close drives `set_input_locked`. No Member B door scene was available to inspect: the published repository currently exposes only `main` and `feature/gameplay`, with no `feature/experience` branch.
+
+Member B should confirm the `resident_door` group, layer 2, metadata binding, and Player signal names before production integration. If their doors need an exported property or door-owned signal instead, agree on that before changing this proposal.
+
+## A5.2 integration checklist — pending Member B coordination
+
+This checklist is for review when Member B's components are available. It does not freeze any unconfirmed scene paths, signals, or door implementation details.
+
+- [ ] Corridor: supply the fixed side-view walking area, player spawn point, floor/collision bounds, and connection point for the Player scene. Reuse Member B's corridor; do not add a second production corridor.
+- [ ] Resident doors: confirm whether the root is `Area2D` or another node type, and confirm the overlap/group or door-owned interaction signal before wiring it to the Player.
+- [ ] Detection and identity: agree on collision layer/mask, group name, and exact ID binding for the six locked resident IDs. The A5.1 placeholder expects door layer 2, group `resident_door`, and root `resident_id` metadata.
+- [ ] Player events: agree on handling `interaction_target_changed` and `resident_interaction_requested`; the experience layer owns prompts, dialogue, and action selection.
+- [ ] Modal behavior: open dialogue/action UI in response to the request and set `Player.set_input_locked(true)` until that UI closes, then set it false.
+- [ ] HUD and dialogue: call existing `GameManager` methods and refresh from `get_view_state()`. Do not show undiscovered interests, compatibility predictions, or numerical friendship counts in the production HUD. Pass trust-qualified incompatible attempts to `introduce()` so the existing energy cost is applied.
+- [ ] Night animation: animate the `connections` returned by `sleep()` and acknowledge playback once with `complete_night()`. Keep the existing timeout fallback and duplicate protection; do not advance the night directly from an animation script.
+- [ ] Ending and restart: display the result from `game_finished(won, statistics)` and restart through `start_game()`. Confirm the visual flow without changing the victory rule or resident graph.
+
 ## Locked resident rules
 
 Resident definitions, starting trust, hidden-interest state, and action rules are in the authoritative correction appendix in `GAME_SPEC.md`. Victory requires graph connectivity and degree at least 2 for every resident. The protagonist is not a graph node.

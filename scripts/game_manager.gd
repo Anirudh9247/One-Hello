@@ -22,6 +22,8 @@ var _night_acknowledged: bool = false
 var _night_connections: Array[Dictionary] = []
 var _statistics: Dictionary = {}
 var _night_timer: Timer
+var _night_generation: int = 0
+var _night_timeout_callback: Callable
 
 func _init() -> void:
 	_graph.friendship_created.connect(_on_friendship_created)
@@ -31,12 +33,11 @@ func _ready() -> void:
 	_night_timer = Timer.new()
 	_night_timer.one_shot = true
 	_night_timer.wait_time = NIGHT_ACK_TIMEOUT_SECONDS
-	_night_timer.timeout.connect(_on_night_ack_timeout)
 	add_child(_night_timer)
 
 func start_game() -> void:
-	if _night_timer != null:
-		_night_timer.stop()
+	_night_generation += 1
+	_disarm_night_timer()
 	_residents.reset()
 	_graph.reset()
 	_day = 1
@@ -106,17 +107,17 @@ func sleep() -> Dictionary:
 		return _publish_result(_result("sleep", "wrong_phase", false, []))
 	_phase = "NIGHT"
 	_night_acknowledged = false
+	_night_generation += 1
 	_night_connections = _graph.propagate_night(_residents)
-	if _night_timer != null:
-		_night_timer.start()
+	_arm_night_timer()
 	return _publish_result(_result("sleep", "night_started", true, [], 0, _night_connections))
 
 func complete_night() -> bool:
 	if _phase != "NIGHT" or _night_acknowledged:
 		return false
 	_night_acknowledged = true
-	if _night_timer != null:
-		_night_timer.stop()
+	_night_generation += 1
+	_disarm_night_timer()
 	_statistics["nights_completed"] += 1
 	var completed_connections: Array[Dictionary] = _night_connections.duplicate(true)
 	night_completed.emit(completed_connections)
@@ -183,5 +184,23 @@ func _finish_game(won: bool) -> void:
 func _on_friendship_created(_first_id: String, _second_id: String) -> void:
 	_statistics["friendships_created"] += 1
 
-func _on_night_ack_timeout() -> void:
+func _arm_night_timer() -> void:
+	if _night_timer == null:
+		return
+	_disarm_night_timer()
+	_night_timeout_callback = Callable(self, "_on_night_ack_timeout").bind(_night_generation)
+	_night_timer.timeout.connect(_night_timeout_callback, CONNECT_ONE_SHOT)
+	_night_timer.start()
+
+func _disarm_night_timer() -> void:
+	if _night_timer == null:
+		return
+	_night_timer.stop()
+	if _night_timeout_callback.is_valid() and _night_timer.timeout.is_connected(_night_timeout_callback):
+		_night_timer.timeout.disconnect(_night_timeout_callback)
+	_night_timeout_callback = Callable()
+
+func _on_night_ack_timeout(generation: int) -> void:
+	if generation != _night_generation or _phase != "NIGHT" or _night_acknowledged:
+		return
 	complete_night()
