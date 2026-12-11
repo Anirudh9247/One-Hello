@@ -56,6 +56,8 @@ Member A roadmap, updated after A0 corrections and A1-A3 implementation. Member 
 
 ## A6 — Release
 
+- [x] Prepare Windows x86_64 and single-thread Web export presets (export itself remains unverified).
 - [ ] Run full gameplay/playability checks.
-- [ ] Verify Windows and Web exports.
+- [ ] Install matching export templates and smoke-test Windows and Web exports.
+- [ ] Verify complete Windows and Web builds after Member B integration.
 - [ ] Finalize AI disclosure and freeze the submission build.

@@ -112,6 +112,19 @@ This is the A5.1 placeholder contract. It is not production door integration and
 
 Member B should confirm the `resident_door` group, layer 2, metadata binding, and Player signal names before production integration. If their doors need an exported property or door-owned signal instead, agree on that before changing this proposal.
 
+## A5.2 integration checklist — pending Member B coordination
+
+This checklist is for review when Member B's components are available. It does not freeze any unconfirmed scene paths, signals, or door implementation details.
+
+- [ ] Corridor: supply the fixed side-view walking area, player spawn point, floor/collision bounds, and connection point for the Player scene. Reuse Member B's corridor; do not add a second production corridor.
+- [ ] Resident doors: confirm whether the root is `Area2D` or another node type, and confirm the overlap/group or door-owned interaction signal before wiring it to the Player.
+- [ ] Detection and identity: agree on collision layer/mask, group name, and exact ID binding for the six locked resident IDs. The A5.1 placeholder expects door layer 2, group `resident_door`, and root `resident_id` metadata.
+- [ ] Player events: agree on handling `interaction_target_changed` and `resident_interaction_requested`; the experience layer owns prompts, dialogue, and action selection.
+- [ ] Modal behavior: open dialogue/action UI in response to the request and set `Player.set_input_locked(true)` until that UI closes, then set it false.
+- [ ] HUD and dialogue: call existing `GameManager` methods and refresh from `get_view_state()`. Do not show undiscovered interests, compatibility predictions, or numerical friendship counts in the production HUD. Pass trust-qualified incompatible attempts to `introduce()` so the existing energy cost is applied.
+- [ ] Night animation: animate the `connections` returned by `sleep()` and acknowledge playback once with `complete_night()`. Keep the existing timeout fallback and duplicate protection; do not advance the night directly from an animation script.
+- [ ] Ending and restart: display the result from `game_finished(won, statistics)` and restart through `start_game()`. Confirm the visual flow without changing the victory rule or resident graph.
+
 ## Locked resident rules
 
 Resident definitions, starting trust, hidden-interest state, and action rules are in the authoritative correction appendix in `GAME_SPEC.md`. Victory requires graph connectivity and degree at least 2 for every resident. The protagonist is not a graph node.
