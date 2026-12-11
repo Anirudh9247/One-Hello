@@ -44,6 +44,7 @@ Member A roadmap, updated after A0 corrections and A1-A3 implementation. Member 
 - [x] Implement `scenes/player.tscn` and `scripts/player.gd` with horizontal movement and E interaction requests.
 - [x] Add A/D, arrow-key, and E input actions to `project.godot`.
 - [x] Lock movement and interaction during NIGHT and FINISHED.
+- [x] Add dialogue/modal input lock and deterministic resident-order selection for equal-distance targets.
 - [x] Add an isolated placeholder corridor and automated movement/interaction tests under `tests/`.
 - [x] Guard night timeout callbacks across timeout, restart, and subsequent nights without changing the GameManager interface.
 - [x] Document the pending player-to-door boundary for Member B coordination.

@@ -42,3 +42,13 @@
 - A6: Windows/Web exports and final disclosure/release checks.
 
 The current hostel scene is still a minimal root scene; run the isolated A5.1 fixture with `..\Godot_v4.8-stable_win64_console.exe --path . res://tests/player_test.tscn`. Godot prints a non-fatal root certificate store warning in this environment.
+
+## A5.1 follow-up validation — 2026-12-11
+
+- Added deterministic nearest-door tie-breaking using the locked resident order and `Player.set_input_locked(bool)` for the experience layer to lock movement and interaction while a conversation/modal panel is open. The frozen `GameManager` interface and gameplay rules are unchanged.
+- Extended player regression checks for overlapping equal-distance door targets, zero gameplay cost from walking/requesting an interaction, and the modal input lock.
+- Extended the resource-constrained playthrough and A4 debugger tests to check that all six discovered-interest entries remain in detached GameManager snapshots and remain visible in debugger labels through later nights/day refreshes. The reported Day 5/Day 7 disappearance did not reproduce in the engine or debugger refresh path.
+- GitHub read-only inspection found only `main` and `feature/gameplay`, both at shared A4 baseline `bf941a9`; the requested `feature/experience` branch is not currently published. No production door components were available to inspect or coordinate. The player/door contract remains explicitly proposed and pending Member B confirmation.
+- Latest gameplay suite: 196 passing assertions, including the existing 111 A4/gameplay assertions, stale night-callback checks, complete successful puzzle, seventh-night failure, and interest-persistence regressions. Latest player suite: 16 passing assertions for controls, motion, target selection, no-target behavior, energy isolation, modal lock, NIGHT/FINISHED locks. Main scene also loaded headlessly with `--quit-after 2`.
+- Godot emitted the same non-fatal Windows root certificate store warning; the game uses no network features.
+- Local branch before this follow-up commit: `feature/gameplay`, at `912cb51`, one commit ahead of `origin/feature/gameplay`; this work remains local and is not pushed. An untracked root `hostel.tscn` was present before edits and has been left untouched and unstaged.

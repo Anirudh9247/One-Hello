@@ -17,6 +17,7 @@ func _run() -> void:
 	await _test_night_ack_timeout()
 	await _test_stale_night_callbacks()
 	await _test_debug_ui()
+	await _test_debugger_interest_persistence()
 	if _failures == 0:
 		print("PASS: all gameplay checks")
 		quit(0)
@@ -180,6 +181,13 @@ func _finish_solution_day(game, expected_day: int, expected_connections: Array[D
 	var night_result: Dictionary = game.sleep()
 	_check(night_result["connections"] == expected_connections, "solution night %d ripple: %s" % [expected_day, str(expected_connections)])
 	_check(game.complete_night(), "solution night %d acknowledgement" % expected_day)
+	if expected_day >= 2 and expected_day < 7:
+		_assert_interests_remain_discovered(game, "solution after night %d" % expected_day)
+
+func _assert_interests_remain_discovered(game, context: String) -> void:
+	var state: Dictionary = game.get_view_state()
+	for resident in state["residents"]:
+		_check(resident["interests_discovered"] and resident.has("interests"), "%s preserves discovered interests for %s" % [context, resident["id"]])
 
 func _test_successful_full_playthrough() -> void:
 	var game = GameManagerScript.new()
@@ -239,6 +247,7 @@ func _test_successful_full_playthrough() -> void:
 	var final_state: Dictionary = game.get_view_state()
 	_check(final_state["phase"] == "FINISHED" and final_state["won"], "full resource-constrained seven-day playthrough wins")
 	_check(final_state["friendships"].size() >= 6, "successful playthrough ends with required graph edges")
+	_assert_interests_remain_discovered(game, "successful day-seven ending")
 	game.free()
 
 func _test_night_ack_timeout() -> void:
@@ -306,6 +315,41 @@ func _test_debug_ui() -> void:
 	if restart_button != null:
 		restart_button.emit_signal("pressed")
 		_check(manager.get_view_state()["day"] == 1 and manager.get_view_state()["energy"] == 3, "debug UI restart resets the game")
+	debug_ui.queue_free()
+	await process_frame
+
+func _test_debugger_interest_persistence() -> void:
+	var manager: Node = root.get_node("GameManager")
+	manager.start_game()
+	var debug_ui: Control = DebugScene.instantiate()
+	root.add_child(debug_ui)
+	await process_frame
+	for resident_id in ["arjun", "kabir", "meera", "rohan", "diya", "sana"]:
+		manager.listen(resident_id)
+		if manager.get_view_state()["energy"] == 0:
+			manager.sleep()
+			manager.complete_night()
+	var schedule: Array[Array] = [
+		[["help", "arjun"], ["help", "arjun"], ["help", "kabir"]],
+		[["help", "meera"], ["help", "meera"], ["help", "rohan"]],
+		[["help", "diya"], ["help", "sana"], ["help", "sana"]],
+		[["introduce", "arjun", "kabir"], ["introduce", "kabir", "meera"], ["introduce", "meera", "diya"]],
+		[["introduce", "diya", "sana"], ["introduce", "sana", "rohan"], ["introduce", "rohan", "arjun"]]
+	]
+	for day_actions in schedule:
+		for action in day_actions:
+			if action[0] == "help":
+				manager.help_resident(action[1])
+			else:
+				manager.introduce(action[1], action[2])
+		manager.sleep()
+		manager.complete_night()
+		_assert_interests_remain_discovered(manager, "debug UI refresh on day %d" % manager.get_view_state()["day"])
+		for resident_id in ["rohan", "diya", "sana"]:
+			var details := debug_ui.find_child("Details_%s" % resident_id, true, false) as Label
+			var resident_state: Dictionary = manager.get_view_state()["residents"][ ["arjun", "kabir", "meera", "rohan", "diya", "sana"].find(resident_id) ]
+			var interests_text := ", ".join(resident_state["interests"])
+			_check(details != null and details.text.contains("interests: %s" % interests_text), "debugger refresh keeps %s interests visible after day transition" % resident_id)
 	debug_ui.queue_free()
 	await process_frame
 
