@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/dialogue_panel.gd" id="1_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/characters/resident_portrait.tscn" id="2_portrait"]
+
+[node name="DialoguePanel" type="PanelContainer"]
+custom_minimum_size = Vector2(620, 420)
+script = ExtResource("1_dialogue")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ResidentHeader" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="PortraitFrame" type="Control" parent="Content/ResidentHeader"]
+custom_minimum_size = Vector2(108, 128)
+layout_mode = 2
+
+[node name="ResidentPortrait" parent="Content/ResidentHeader/PortraitFrame" instance=ExtResource("2_portrait")]
+position = Vector2(54, 105)
+scale = Vector2(0.78, 0.78)
+
+[node name="ResidentInfo" type="VBoxContainer" parent="Content/ResidentHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="ResidentName" type="Label" parent="Content/ResidentHeader/ResidentInfo"]
+layout_mode = 2
+text = "Resident"
+theme_override_font_sizes/font_size = 26
+
+[node name="RoomLine" type="Label" parent="Content/ResidentHeader/ResidentInfo"]
+layout_mode = 2
+text = "ROOM 101"
+theme_override_colors/font_color = Color(0.86, 0.77, 0.62, 1)
+
+[node name="TrustLine" type="Label" parent="Content/ResidentHeader/ResidentInfo"]
+layout_mode = 2
+text = "Trust 0 / 2"
+
+[node name="InterestLine" type="Label" parent="Content/ResidentHeader/ResidentInfo"]
+layout_mode = 2
+text = "Interests not discovered yet"
+text_overrun_behavior = 3
+
+[node name="DialogueText" type="Label" parent="Content"]
+custom_minimum_size = Vector2(0, 66)
+layout_mode = 2
+text = "The door opens a little. A quiet conversation begins."
+autowrap_mode = 2
+
+[node name="IntroduceRow" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SecondResident" type="OptionButton" parent="Content/IntroduceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="IntroduceButton" type="Button" parent="Content/IntroduceRow"]
+layout_mode = 2
+text = "Introduce"
+
+[node name="ActionRow" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ListenButton" type="Button" parent="Content/ActionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Listen"
+
+[node name="HelpButton" type="Button" parent="Content/ActionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Help"
+
+[node name="CloseButton" type="Button" parent="Content/ActionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Close"
