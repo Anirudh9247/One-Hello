@@ -97,6 +97,18 @@ Statistics keys: `listen_actions`, `help_actions`, `introduction_attempts`, `fri
 5. A 30-second one-shot manager timer calls `complete_night()` if the visual layer does not acknowledge. The method is idempotent, so a late callback cannot advance twice.
 6. Acknowledgement emits `night_completed`, then checks victory. If not won, night 7 finishes as a loss; otherwise the next day begins with 3 energy.
 
+## Proposed player-to-door boundary — pending Member B coordination
+
+This is the A5.1 placeholder contract. It is not production door integration and should be reviewed with Member B before their scenes are connected.
+
+- **Player node:** `CharacterBody2D` root with `scripts/player.gd`, plus a child `Area2D` named `InteractionArea`. Its circle shape detects resident doors on physics collision layer 2. Horizontal movement uses `move_left` / `move_right`; `interact` is E.
+- **Resident door node:** expected root type `Area2D`, in group `resident_door`, with its collision layer set to bit 2. Bind its exact resident ID through root metadata key `resident_id`, using only `arjun`, `kabir`, `meera`, `rohan`, `diya`, or `sana`. The Player ignores areas without the group and valid metadata ID.
+- **Player signals:** `interaction_target_changed(resident_id: String)` emits the nearest resident ID, or `""` when there is no eligible target. `resident_interaction_requested(resident_id: String)` emits on E while that resident is in range and phase is DAY.
+- **Action ownership:** the Player only requests the resident interaction. The UI/experience layer decides which action menu to show and calls the existing `GameManager` methods. The Player never changes trust, energy, interests, or friendships.
+- **Phase behavior:** horizontal movement, target prompts, and E requests are disabled in NIGHT and FINISHED. DAY resumes after the manager's day-change signal.
+
+Member B should confirm the `resident_door` group, layer 2, metadata binding, and Player signal names before production integration. If their doors need an exported property or door-owned signal instead, agree on that before changing this proposal.
+
 ## Locked resident rules
 
 Resident definitions, starting trust, hidden-interest state, and action rules are in the authoritative correction appendix in `GAME_SPEC.md`. Victory requires graph connectivity and degree at least 2 for every resident. The protagonist is not a graph node.

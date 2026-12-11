@@ -15,6 +15,7 @@ func _run() -> void:
 	_test_game_manager()
 	_test_successful_full_playthrough()
 	await _test_night_ack_timeout()
+	await _test_stale_night_callbacks()
 	await _test_debug_ui()
 	if _failures == 0:
 		print("PASS: all gameplay checks")
@@ -244,10 +245,35 @@ func _test_night_ack_timeout() -> void:
 	var game = GameManagerScript.new()
 	root.add_child(game)
 	game.sleep()
+	var expired_generation: int = game._night_generation
 	game._night_timer.start(0.01)
 	await create_timer(0.1).timeout
 	_check(game.get_view_state()["day"] == 2 and game.get_view_state()["phase"] == "DAY", "night timer fallback advances when animation is not acknowledged")
+	game._on_night_ack_timeout(expired_generation)
+	_check(game.get_view_state()["day"] == 2 and game.get_view_state()["phase"] == "DAY", "duplicate timeout callback after fallback is ignored")
 	_check(not game.complete_night(), "late acknowledgement after fallback cannot advance twice")
+	game.queue_free()
+	await process_frame
+
+func _test_stale_night_callbacks() -> void:
+	var game = GameManagerScript.new()
+	root.add_child(game)
+	game.sleep()
+	var before_restart: int = game._night_generation
+	game.start_game()
+	game._on_night_ack_timeout(before_restart)
+	_check(game.get_view_state()["phase"] == "DAY" and game.get_view_state()["day"] == 1, "timeout callback from before restart cannot advance the restarted game")
+	game.sleep()
+	var restarted_night: int = game._night_generation
+	game._on_night_ack_timeout(before_restart)
+	_check(game.get_view_state()["phase"] == "NIGHT" and game.get_view_state()["day"] == 1, "pre-restart callback is ignored during the restarted night")
+	game.complete_night()
+	game.sleep()
+	var following_night: int = game._night_generation
+	game._on_night_ack_timeout(restarted_night)
+	_check(game.get_view_state()["phase"] == "NIGHT" and game.get_view_state()["day"] == 2, "previous-night callback cannot complete a subsequent night")
+	game._on_night_ack_timeout(following_night)
+	_check(game.get_view_state()["phase"] == "DAY" and game.get_view_state()["day"] == 3, "current night timeout still advances normally")
 	game.queue_free()
 	await process_frame
 

@@ -39,8 +39,18 @@ Member A roadmap, updated after A0 corrections and A1-A3 implementation. Member 
 
 ## A5 — Player and integration
 
-- [ ] Implement player movement, input mappings, and resident interaction.
-- [ ] Integrate Member B corridor, HUD, and animation only against `INTERFACES.md`.
+### A5.1 — Independent player foundation
+
+- [x] Implement `scenes/player.tscn` and `scripts/player.gd` with horizontal movement and E interaction requests.
+- [x] Add A/D, arrow-key, and E input actions to `project.godot`.
+- [x] Lock movement and interaction during NIGHT and FINISHED.
+- [x] Add an isolated placeholder corridor and automated movement/interaction tests under `tests/`.
+- [x] Guard night timeout callbacks across timeout, restart, and subsequent nights without changing the GameManager interface.
+- [x] Document the pending player-to-door boundary for Member B coordination.
+
+### Remaining A5 integration
+
+- [ ] Integrate Member B corridor, resident doors, HUD, and animation only after coordination against `INTERFACES.md`.
 - [ ] Preserve Member B-owned files and inspect integration diffs.
 
 ## A6 — Release
