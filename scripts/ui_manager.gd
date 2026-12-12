@@ -161,7 +161,7 @@ func _build_header() -> void:
 
 	var title := _make_label("ONE HELLO", 19, JournalTheme.AMBER)
 	row.add_child(title)
-	row.add_child(_make_label("·", 18, JournalTheme.HONEY_OAK))
+	row.add_child(_make_label("|", 18, JournalTheme.HONEY_OAK))
 	_day_label = _make_label("DAY 1 / 7", 17, JournalTheme.PARCHMENT)
 	row.add_child(_day_label)
 
@@ -171,7 +171,7 @@ func _build_header() -> void:
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(_phase_label)
 
-	row.add_child(_make_label("·", 18, JournalTheme.HONEY_OAK))
+	row.add_child(_make_label("|", 18, JournalTheme.HONEY_OAK))
 
 	_energy_meter = CHAI_METER_SCRIPT.new()
 	_energy_meter.name = "ChaiEnergyMeter"
@@ -188,7 +188,7 @@ func _build_header() -> void:
 	_notebook_button.pressed.connect(_toggle_notebook)
 	row.add_child(_notebook_button)
 
-	_sleep_button = _make_button("Sleep  →  Night", true, true)
+	_sleep_button = _make_button("Sleep -> Night", true, true)
 	_sleep_button.name = "SleepButton"
 	_sleep_button.pressed.connect(_on_sleep_pressed)
 	_sleep_button.set_meta("sleep_button", true)
@@ -209,7 +209,7 @@ func _build_footer() -> void:
 	row.add_theme_constant_override("separation", 16)
 	panel.add_child(row)
 
-	var controls := _make_label("A / D  or  ← / →  Move   ·   E  Talk at door   ·   Esc  Close panel", 13, JournalTheme.PARCHMENT)
+	var controls := _make_label("A / D  or  Left / Right  Move   |   E  Talk at door   |   Esc  Close panel", 13, JournalTheme.PARCHMENT)
 	row.add_child(controls)
 
 	var spacer := Control.new()
@@ -285,7 +285,7 @@ func _build_opening_overlay() -> void:
 	col.add_theme_constant_override("separation", 10)
 	_opening_card.add_child(col)
 
-	var eyebrow := _make_label("GAME JAM 2026  ·  SMALL BEGINNINGS", 12, JournalTheme.HONEY_OAK)
+	var eyebrow := _make_label("GAME JAM 2026  |  SMALL BEGINNINGS", 12, JournalTheme.HONEY_OAK)
 	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(eyebrow)
 
@@ -312,13 +312,13 @@ func _build_opening_overlay() -> void:
 	guide_box.add_child(guide_col)
 
 	var rules := [
-		"• Walk with A / D or ← / → and press E at a door to talk (walking & talking are free).",
-		"• You have 7 days and 3 energy per day (unused energy does not carry over).",
-		"• Listen (1 Energy) reveals a resident's interests; Recall Chat afterward is Free.",
-		"• Help (1 Energy) earns trust until they are Ready to Meet Others.",
-		"• Introduce (1 Energy) connects two trusted residents who share an interest (mismatches still spend 1 Energy).",
-		"• Sleep advances to Night, when trusted neighbors with a mutual friend may bond on their own.",
-		"• Victory: all 6 residents form one connected community, and everyone has at least 2 friends."
+		"- Walk with A / D or Left / Right and press E at a door to talk (walking & talking are free).",
+		"- You have 7 days and 3 energy per day (unused energy does not carry over).",
+		"- Listen (1 Energy) reveals a resident's interests; Recall Chat afterward is Free.",
+		"- Help (1 Energy) earns trust until they are Ready to Meet Others.",
+		"- Introduce (1 Energy) connects two trusted residents who share an interest (mismatches still spend 1 Energy).",
+		"- Sleep advances to Night, when trusted neighbors with a mutual friend may bond on their own.",
+		"- Victory: all 6 residents form one connected community, and everyone has at least 2 friends."
 	]
 	for line_text in rules:
 		var item := _make_label(line_text, 13, JournalTheme.ESPRESSO)
@@ -376,7 +376,7 @@ func _build_sleep_confirmation() -> void:
 	_sleep_cancel_button.pressed.connect(_cancel_sleep_confirm)
 	row.add_child(_sleep_cancel_button)
 
-	_sleep_confirm_button = _make_button("Sleep  →  Night", true, false)
+	_sleep_confirm_button = _make_button("Sleep -> Night", true, false)
 	_sleep_confirm_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sleep_confirm_button.pressed.connect(_confirm_sleep)
 	row.add_child(_sleep_confirm_button)
@@ -722,7 +722,7 @@ func _refresh() -> void:
 		elif phase == "FINISHED":
 			_status_hint_label.text = "Week complete."
 		elif energy == 0:
-			_status_hint_label.text = "Today's energy is spent — free chats remain, or Sleep."
+			_status_hint_label.text = "Today's energy is spent - free chats remain, or Sleep."
 		else:
 			_status_hint_label.text = "Walking and chatting are free."
 
@@ -765,7 +765,7 @@ func _refresh_notebook(state: Dictionary) -> void:
 	for resident in residents:
 		var res_id := str(resident.get("id", ""))
 		var trust := _trust_description(int(resident.get("trust", 0)), int(resident.get("required_trust", 0)))
-		var header := _make_label("Room %s  ·  %s   —   %s" % [str(resident.get("room", "")), str(resident.get("name", "Resident")), trust], 15, JournalTheme.WALNUT)
+		var header := _make_label("Room %s - %s  (%s)" % [str(resident.get("room", "")), str(resident.get("name", "Resident")), trust], 15, JournalTheme.WALNUT)
 		header.add_theme_stylebox_override("normal", JournalTheme.make_panel_style(JournalTheme.PAPER_INSET, JournalTheme.HONEY_OAK, 1, 6, 10.0, 4.0))
 
 		var known := "Known interests: " + ", ".join(resident["interests"]) if resident.has("interests") else "Interests: Not yet discovered"

@@ -68,7 +68,7 @@ func show_ending(won: bool, statistics: Dictionary) -> void:
 		_veil.color = Color(0.14, 0.12, 0.10, 0.42)
 		_card_margin.add_theme_constant_override("margin_top", 128)
 		_card.add_theme_stylebox_override("panel", JournalTheme.make_panel_style(JournalTheme.PARCHMENT, JournalTheme.AMBER, 3, 16, 36.0, 26.0))
-		_eyebrow.text = "SMALL BEGINNINGS  ·  A CONNECTED CORRIDOR"
+		_eyebrow.text = "SMALL BEGINNINGS  |  A CONNECTED CORRIDOR"
 		_title.text = "The hallway feels different."
 		_message.text = "A few small hellos became a community. Everyone in the corridor now has friends of their own."
 		_title.add_theme_color_override("font_color", JournalTheme.WALNUT)
@@ -84,5 +84,5 @@ func show_ending(won: bool, statistics: Dictionary) -> void:
 	var helps := int(statistics.get("help_actions", 0))
 	var introductions := int(statistics.get("introduction_attempts", 0))
 	var nights := int(statistics.get("nights_completed", 0))
-	_stats.text = "Conversations  %d     ·     Help offered  %d\nIntroductions  %d     ·     Nights shared  %d" % [listens, helps, introductions, nights]
+	_stats.text = "Conversations  %d     |     Help offered  %d\nIntroductions  %d     |     Nights shared  %d" % [listens, helps, introductions, nights]
 	show()

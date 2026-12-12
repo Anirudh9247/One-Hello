@@ -90,6 +90,7 @@ func _run() -> void:
 	await _test_stage_b_ui_behaviors(manager, player, hud, conversation)
 	await _test_stage_c_lighting_and_door_progress(scene, manager, hud)
 	await _test_stage_c_closure_and_stage_d_prep(scene, manager, player, hud, conversation)
+	await _test_web_safe_glyphs_and_energy_meter(scene, manager, hud, conversation)
 	await _test_ui_night_lifecycle_and_stale_callbacks(scene, manager, hud)
 
 	manager.start_game()
@@ -483,6 +484,50 @@ func _test_stage_c_closure_and_stage_d_prep(scene: Node, manager: Node, player: 
 	# 4. Warmer victory veil & preserved lights visibility
 	hud._ending_screen.show_ending(true, {"listen_actions": 6, "help_actions": 9, "introduction_attempts": 6, "nights_completed": 6})
 	_check(hud._ending_screen._veil.color.a < 0.55 and hud._ending_screen._card_margin.get_theme_constant("margin_top") > 0, "victory ending uses lighter warm veil and leaves top lights visible")
+	hud._ending_screen.hide()
+	manager.start_game()
+	await process_frame
+
+func _is_ascii_only(text: String) -> bool:
+	for i in range(text.length()):
+		if text.unicode_at(i) > 127:
+			return false
+	return true
+
+func _collect_ui_ascii_ok(node: Node) -> bool:
+	if node is Label:
+		if not _is_ascii_only((node as Label).text):
+			return false
+	elif node is Button:
+		if not _is_ascii_only((node as Button).text):
+			return false
+	if node is OptionButton:
+		var opt := node as OptionButton
+		for idx in range(opt.item_count):
+			if not _is_ascii_only(opt.get_item_text(idx)):
+				return false
+	for child in node.get_children():
+		if not _collect_ui_ascii_ok(child):
+			return false
+	return true
+
+func _test_web_safe_glyphs_and_energy_meter(scene: Node, manager: Node, hud: Node, conversation: Node) -> void:
+	manager.start_game()
+	await process_frame
+	_check(hud._energy_meter != null and hud._energy_meter._energy == 3 and hud._energy_label.text == "3 / 3 Energy", "ChaiEnergyMeter and numeric energy indicator initialize at 3")
+	manager.listen("arjun")
+	await process_frame
+	_check(hud._energy_meter._energy == 2 and hud._energy_label.text == "2 / 3 Energy", "ChaiEnergyMeter and numeric label update together when spending energy")
+	manager.listen("kabir")
+	manager.listen("meera")
+	await process_frame
+	_check(hud._energy_meter._energy == 0 and hud._energy_label.text == "0 / 3 Energy", "ChaiEnergyMeter reflects 0 remaining energy")
+
+	var state: Dictionary = manager.get_view_state()
+	conversation.present(state["residents"][0], state["residents"], "DAY", "", state["friendships"], 0)
+	hud._refresh_notebook(state)
+	hud._ending_screen.show_ending(true, state["statistics"])
+	_check(_collect_ui_ascii_ok(scene), "all production HUD, door, dialogue, notebook, and ending strings use Web-safe ASCII characters")
 	hud._ending_screen.hide()
 	manager.start_game()
 	await process_frame

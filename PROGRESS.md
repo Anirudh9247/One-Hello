@@ -1,7 +1,16 @@
 # ONE HELLO — Project Progress
 
 **Updated:** 2026-12-12 (Asia/Calcutta)
-**Scope completed:** A0-A4, A5.1, A5.2 integration, A7.1 (Stage A), A7.2 (Stage B), A7.3 (Stage C closure), and Stage D optimization preparation on `integration/one-hello`.
+**Scope completed:** A0-A4, A5.1, A5.2 integration, A7.1–A7.3, Stage D prep, and Web-safe glyph verification on `integration/one-hello`.
+
+## Web-safe UI glyph verification — 2026-12-12
+
+- Verified that Stage B's custom vector `ChaiEnergyMeter` (`scripts/ui/chai_energy_meter.gd`) paired with `"3 / 3 Energy"` already replaced the old Unicode energy circles (`●` / `○`) that rendered as missing-glyph squares in Web browsers.
+- Replaced all remaining non-ASCII UI glyphs (`→`, `←`, `·`, `•`, `—`) across `scripts/ui_manager.gd`, `scripts/effects/dialogue_panel.gd`, and `scripts/ending.gd` with pure ASCII (`->`, `Left / Right`, `|`, `-`) so Godot's default Web fallback font renders every label, button, and selector option without missing-glyph boxes (`NON_ASCII_COUNT=0` across `scripts/`, `scenes/`, and `data/`).
+- Added Web-safe ASCII and `ChaiEnergyMeter` regression checks to `tests/test_production_integration.gd`:
+  - `test_gameplay.gd`: 196 assertions passed (exit 0).
+  - `test_player.gd`: 16 assertions passed (exit 0).
+  - `test_production_integration.gd`: 104 assertions passed (exit 0). Total: 316 passing assertions.
 
 ## A7.3 closure & Stage D preparation — 2026-12-12
 
