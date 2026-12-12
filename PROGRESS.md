@@ -1,7 +1,20 @@
 # ONE HELLO — Project Progress
 
 **Updated:** 2026-12-12 (Asia/Calcutta)
-**Scope completed:** A0-A4, A5.1, A5.2 integration, A7.1 (Stage A), and A7.2 (Stage B) UI/UX upgrade on `integration/one-hello`.
+**Scope completed:** A0-A4, A5.1, A5.2 integration, A7.1 (Stage A), A7.2 (Stage B), and A7.3 (Stage C preparation) on `integration/one-hello`.
+
+## A7.3 (Stage C) visual preparation & lighting layer fix — 2026-12-12
+
+- Fixed the night lighting layer defect: moved `NightVeil` into `Corridor` (`scenes/corridor.tscn`, `scripts/corridor.gd`, group `night_veil`) at `z_index = 3` behind `FriendshipLights` (`z_index = 5`), and bound it in `scripts/ui_manager.gd`. Night now cools/darkens the hallway, doors, and protagonist in Night Indigo (`#1B263B`, `0.68` alpha) while keeping golden friendship lights vivid and undimmed.
+- Added qualitative door progress cues in `scripts/resident_door.gd` and `scripts/ui_manager.gd`: a small pinned note slip indicates discovered interests (without revealing them), a muted-amber threshold glint indicates partial trust (`Warming Up`), and a Sage welcome badge + doorknob halo + full golden threshold bar indicates sufficient trust. Door interaction geometry and prompt synchronization remain unchanged.
+- Added lightweight asset-ready integration slots (keeping current procedural visuals active until inspected replacement assets are delivered): `@export var door_texture: Texture2D` on `ResidentDoor`, `@export var portrait_texture: Texture2D` + optional `res://assets/portraits/<id>.png` lookup on `ResidentPortrait`, and `@export var sprite_frames: SpriteFrames` with bottom-center ground anchor on `ProtagonistVisual`.
+
+### A7.3 validation
+
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_gameplay.gd`: 196 assertions passed (exit 0).
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_player.gd`: 16 assertions passed (exit 0).
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_production_integration.gd`: 88 assertions passed (exit 0), including Stage C lighting-layer ordering (`NightVeil.z_index < FriendshipLights.z_index`) and door progress state checks. Total: 300 passing assertions.
+- Non-headless `1280×720` GL Compatibility captures verified daytime corridor, door progress cues, nighttime corridor with undimmed ripple lights, and multi-friendship day/night views (`CAPTURE_EXIT=0`).
 
 ## A7.2 (Stage B) UI/UX upgrade — 2026-12-12
 

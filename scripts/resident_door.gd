@@ -8,6 +8,7 @@ signal proximity_changed(resident_id: String, nearby: bool)
 @export var room_number: String = "101"
 @export var resident_name: String = "Arjun"
 @export var door_color: Color = Color("80583f")
+@export var door_texture: Texture2D = null
 @export_flags_2d_physics var interaction_collision_mask: int = 1
 
 @onready var _area: Area2D = $InteractionArea
@@ -18,6 +19,9 @@ signal proximity_changed(resident_id: String, nearby: bool)
 var _nearby_player: Node2D
 var _is_selected: bool = false
 var _interaction_enabled: bool = true
+var _interests_discovered: bool = false
+var _trust_level: int = 0
+var _required_trust: int = 1
 
 func _ready() -> void:
 	_area.collision_mask = interaction_collision_mask
@@ -63,6 +67,15 @@ func set_selected(value: bool) -> void:
 	_prompt.visible = prompt_visible
 	queue_redraw()
 
+func set_progress_state(interests_discovered: bool, trust: int, required_trust: int) -> void:
+	var req := maxi(1, required_trust)
+	if _interests_discovered == interests_discovered and _trust_level == trust and _required_trust == req:
+		return
+	_interests_discovered = interests_discovered
+	_trust_level = trust
+	_required_trust = req
+	queue_redraw()
+
 func is_player_nearby() -> bool:
 	return is_instance_valid(_nearby_player)
 
@@ -84,12 +97,35 @@ func _draw() -> void:
 	if _is_selected:
 		timber = timber.lightened(0.22)
 	draw_rect(body.grow(7.0), Color("2d2524"), true)
-	draw_rect(body, timber, true)
-	draw_rect(body.grow(-8.0), timber.lightened(0.09), false, 2.0)
-	draw_rect(Rect2(-49.0, -44.0, 98.0, 3.0), timber.darkened(0.25), true)
-	draw_rect(Rect2(-49.0, 26.0, 98.0, 3.0), timber.darkened(0.25), true)
+	if door_texture != null:
+		draw_texture_rect(door_texture, body, false, Color.WHITE if not _is_selected else Color(1.1, 1.07, 1.0))
+	else:
+		draw_rect(body, timber, true)
+		draw_rect(body.grow(-8.0), timber.lightened(0.09), false, 2.0)
+		draw_rect(Rect2(-49.0, -44.0, 98.0, 3.0), timber.darkened(0.25), true)
+		draw_rect(Rect2(-49.0, 26.0, 98.0, 3.0), timber.darkened(0.25), true)
 	draw_rect(Rect2(-54.0, -106.0, 108.0, 52.0), Color("faf3e6"), true)
 	draw_rect(Rect2(-51.0, -103.0, 102.0, 46.0), Color("8c6239"), false, 1.5)
+	if _interests_discovered:
+		# Subtle pinned note slip showing interests were learned (without revealing them).
+		var note := Rect2(-46.0, -35.0, 22.0, 26.0)
+		draw_rect(note, Color("faf3e6"), true)
+		draw_rect(note, Color("8c6239"), false, 1.3)
+		draw_line(Vector2(-42.0, -24.0), Vector2(-28.0, -24.0), Color("6a5243"), 1.3)
+		draw_line(Vector2(-42.0, -18.0), Vector2(-31.0, -18.0), Color("6a5243"), 1.3)
+		draw_circle(Vector2(-35.0, -32.0), 2.2, Color("e59a3c"))
+	if _trust_level >= _required_trust:
+		# Sufficient trust: warm sage welcome badge and golden threshold glow.
+		var badge := Rect2(26.0, -35.0, 20.0, 22.0)
+		draw_rect(badge, Color("7ba05b"), true)
+		draw_rect(badge, Color("faf3e6"), false, 1.3)
+		draw_line(Vector2(31.0, -24.0), Vector2(35.0, -20.0), Color("faf3e6"), 1.8)
+		draw_line(Vector2(35.0, -20.0), Vector2(42.0, -29.0), Color("faf3e6"), 1.8)
+		draw_circle(Vector2(48.0, 5.0), 11.0, Color(0.90, 0.60, 0.24, 0.28))
+		draw_rect(Rect2(-56.0, 114.0, 112.0, 5.0), Color("e59a3c"), true)
+	elif _trust_level > 0:
+		# Warming up: gentle threshold glint without numeric counts.
+		draw_rect(Rect2(-40.0, 115.0, 80.0, 3.0), Color(0.90, 0.60, 0.24, 0.62), true)
 	draw_circle(Vector2(48.0, 5.0), 6.0, Color("e59a3c"))
 	draw_circle(Vector2(48.0, 5.0), 2.4, Color("fff0bd"))
 	if _is_selected:

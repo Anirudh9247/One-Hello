@@ -88,6 +88,7 @@ func _run() -> void:
 	await _test_spawn_and_six_door_prompt_sync(scene, manager, player, hud, conversation)
 	await _test_modal_and_phase_prompt_suppression(manager, player, hud, conversation)
 	await _test_stage_b_ui_behaviors(manager, player, hud, conversation)
+	await _test_stage_c_lighting_and_door_progress(scene, manager, hud)
 	await _test_ui_night_lifecycle_and_stale_callbacks(scene, manager, hud)
 
 	manager.start_game()
@@ -353,6 +354,34 @@ func _test_stage_b_ui_behaviors(manager: Node, player: CharacterBody2D, hud: Nod
 	hud._on_restart_requested()
 	await process_frame
 	_check(not hud._ending_screen.visible and not hud._opening_overlay.visible and manager.get_view_state()["day"] == 1, "restart resets to Day 1 without re-showing title overlay")
+
+func _test_stage_c_lighting_and_door_progress(scene: Node, manager: Node, hud: Node) -> void:
+	manager.start_game()
+	await process_frame
+	var lights := scene.get_node("Corridor/FriendshipLights") as Node2D
+	var world_veil := scene.get_node("Corridor/NightVeil") as ColorRect
+	_check(world_veil != null and world_veil.is_in_group("night_veil") and world_veil.z_index < lights.z_index, "night veil renders behind corridor friendship lights")
+	_check(hud._night_veil == world_veil and is_zero_approx(world_veil.modulate.a), "UIManager binds world NightVeil and starts clear in DAY")
+
+	var doors := _door_map()
+	var arjun_door: Node = doors["arjun"]
+	var kabir_door: Node = doors["kabir"]
+	_check(not arjun_door._interests_discovered and arjun_door._trust_level == 0, "doors start with no discovered-interest or trust progress cues")
+	manager.listen("arjun")
+	await process_frame
+	_check(arjun_door._interests_discovered and not kabir_door._interests_discovered, "listen updates discovered-interest indicator exclusively on target door")
+	manager.help_resident("arjun")
+	await process_frame
+	_check(arjun_door._trust_level == 1 and arjun_door._trust_level < arjun_door._required_trust, "partial help sets intermediate trust indicator state")
+	manager.help_resident("arjun")
+	await process_frame
+	_check(arjun_door._trust_level >= arjun_door._required_trust and kabir_door._trust_level == 0, "reaching trust threshold sets ready trust indicator on target door only")
+
+	hud._on_sleep_pressed()
+	await create_timer(0.75).timeout
+	_check(world_veil.modulate.a > 0.5 and lights.z_index > world_veil.z_index, "night phase dims corridor behind undimmed friendship lights")
+	await _wait_for_day_or_finish(manager, 5.0)
+	_check(is_zero_approx(world_veil.modulate.a), "returning to DAY clears world NightVeil alpha")
 
 func _wait_for_day_or_finish(manager: Node, max_seconds: float) -> bool:
 	var deadline := Time.get_ticks_msec() + int(max_seconds * 1000.0)

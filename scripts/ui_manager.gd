@@ -79,6 +79,13 @@ func _input(event: InputEvent) -> void:
 func _bind_world_components() -> void:
 	_bind_doors()
 	_friendship_lights = get_tree().get_first_node_in_group("friendship_lights") as StringLights
+	var world_veil := get_tree().get_first_node_in_group("night_veil") as ColorRect
+	if world_veil != null and world_veil != _night_veil:
+		var fallback := _night_veil
+		_night_veil = world_veil
+		_night_veil.modulate.a = 0.0
+		if fallback != null and is_instance_valid(fallback):
+			fallback.queue_free()
 	_refresh()
 
 func _load_dialogue() -> void:
@@ -594,7 +601,7 @@ func _run_night_sequence(result: Dictionary, token: int) -> void:
 		_night_veil_tween.kill()
 	_night_veil.modulate.a = 0.0
 	_night_veil_tween = create_tween()
-	_night_veil_tween.tween_property(_night_veil, "modulate:a", 0.56, 0.65).set_trans(Tween.TRANS_SINE)
+	_night_veil_tween.tween_property(_night_veil, "modulate:a", 1.0, 0.65).set_trans(Tween.TRANS_SINE)
 	var connections: Array[Dictionary] = result.get("connections", [])
 	var light_tween: Tween
 	if _friendship_lights != null:
@@ -726,6 +733,14 @@ func _refresh() -> void:
 		_friendship_lights.show_connections(edges)
 	var active: bool = phase == "DAY"
 	_set_doors_enabled(active)
+	for resident in state.get("residents", []):
+		var res_id := str(resident.get("id", ""))
+		if _doors.has(res_id) and is_instance_valid(_doors[res_id]) and _doors[res_id].has_method("set_progress_state"):
+			_doors[res_id].set_progress_state(
+				bool(resident.get("interests_discovered", false)),
+				int(resident.get("trust", 0)),
+				int(resident.get("required_trust", 1))
+			)
 	if not _skip_next_dialogue_refresh and _dialogue_panel.visible:
 		var resident := _resident_by_id(state, _selected_resident_id)
 		if not resident.is_empty():
