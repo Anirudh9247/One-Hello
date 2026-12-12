@@ -27,6 +27,7 @@ var _last_selected_by_resident: Dictionary = {}
 var _last_source_trusted: bool = false
 var _last_residents: Array[Dictionary] = []
 var _last_friendships: Array[Dictionary] = []
+var _last_energy: int = 3
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel", JournalTheme.make_panel_style(JournalTheme.PARCHMENT, JournalTheme.WALNUT, 2, 14, 22.0, 18.0))
@@ -55,10 +56,12 @@ func present(
 	residents: Array[Dictionary],
 	phase: String,
 	dialogue: String = "",
-	friendships: Array[Dictionary] = []
+	friendships: Array[Dictionary] = [],
+	energy: int = 3
 ) -> void:
 	var previous_partner := selected_partner_id() if str(resident.get("id", "")) == _resident_id else str(_last_selected_by_resident.get(str(resident.get("id", "")), ""))
 	_resident_id = str(resident.get("id", ""))
+	_last_energy = energy
 	_name_label.text = str(resident.get("name", "Resident"))
 	_room_label.text = "ROOM %s" % str(resident.get("room", "—"))
 
@@ -81,12 +84,12 @@ func present(
 		_listen_button.text = "Recall Chat (Free)"
 	else:
 		_interest_label.text = "Interests not discovered yet (Listen to learn)"
-		_listen_button.text = "Listen (1 Energy)"
+		_listen_button.text = "Listen (1 Energy)" if energy > 0 else "Listen (Need 1 Energy)"
 
 	if trusted:
 		_help_button.text = "Spend Time (Free)"
 	else:
-		_help_button.text = "Help (1 Energy)"
+		_help_button.text = "Help (1 Energy)" if energy > 0 else "Help (Need 1 Energy)"
 
 	var current_friends := _friend_names_for(_resident_id, residents, friendships)
 	_friends_label.text = "Friends: " + (", ".join(current_friends) if not current_friends.is_empty() else "None yet")
@@ -152,28 +155,28 @@ func _format_partner_option(source_id: String, other: Dictionary, friendships: A
 	var other_id: String = str(other.get("id", ""))
 	var trust := int(other.get("trust", 0))
 	var required := int(other.get("required_trust", 0))
-	var trust_cue := "Comfortable" if trust >= required else ("Warming Up" if trust > 0 else "Acquaintance")
+	var trust_cue := "Ready" if trust >= required else ("Warming (needs trust)" if trust > 0 else "Needs trust")
 	var interests_cue := ", ".join(other["interests"]) if other.has("interests") else "Interests unknown"
-	var text := "%s · %s  |  %s  |  %s" % [str(other.get("room", "")), str(other.get("name", "Resident")), trust_cue, interests_cue]
-	if _are_friends(source_id, other_id, friendships):
-		text += "  [Friends]"
-	elif trust < required:
-		text += "  [Needs trust]"
-	return text
+	var friends_cue := " · Friends" if _are_friends(source_id, other_id, friendships) else ""
+	return "%s · %s · %s · %s%s" % [str(other.get("room", "")), str(other.get("name", "Resident")), trust_cue, interests_cue, friends_cue]
 
 func _update_introduce_guidance(source_trusted: bool, residents: Array[Dictionary], friendships: Array[Dictionary]) -> void:
 	var partner_id := selected_partner_id()
 	if not source_trusted:
 		_introduce_hint.text = "Build %s's trust first before introducing them (0 Energy if attempted early)." % _name_label.text
+		_introduce_button.text = "Introduce (0 Energy)"
 		return
 	if not partner_id.is_empty() and _are_friends(_resident_id, partner_id, friendships):
 		_introduce_hint.text = "They are already friends (0 Energy if attempted again)."
+		_introduce_button.text = "Already Friends (0)"
 		return
 	for other in residents:
 		if str(other.get("id", "")) == partner_id and int(other.get("trust", 0)) < int(other.get("required_trust", 0)):
 			_introduce_hint.text = "%s also needs more trust first (0 Energy if attempted early)." % str(other.get("name", "They"))
+			_introduce_button.text = "Introduce (0 Energy)"
 			return
 	_introduce_hint.text = "Introduce (1 Energy) — works if they share an interest; mismatches still spend 1 Energy."
+	_introduce_button.text = "Introduce (1 Energy)" if _last_energy > 0 else "Need 1 Energy"
 
 func _are_friends(first_id: String, second_id: String, friendships: Array[Dictionary]) -> bool:
 	for edge in friendships:

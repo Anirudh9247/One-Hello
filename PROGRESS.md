@@ -1,7 +1,23 @@
 # ONE HELLO — Project Progress
 
 **Updated:** 2026-12-12 (Asia/Calcutta)
-**Scope completed:** A0-A4, A5.1, A5.2 integration, A7.1 (Stage A), A7.2 (Stage B), and A7.3 (Stage C preparation) on `integration/one-hello`.
+**Scope completed:** A0-A4, A5.1, A5.2 integration, A7.1 (Stage A), A7.2 (Stage B), A7.3 (Stage C closure), and Stage D optimization preparation on `integration/one-hello`.
+
+## A7.3 closure & Stage D preparation — 2026-12-12
+
+- **Dynamic Introduce & action energy labels (`scripts/effects/dialogue_panel.gd`, `scripts/ui_manager.gd`):** Passed current `energy` into `DialoguePanel.present()`; `_introduce_button` now displays `"Introduce (0 Energy)"` when either resident lacks trust, `"Already Friends (0)"` for existing friendships, `"Need 1 Energy"` when energy is `0`, and `"Introduce (1 Energy)"` when eligible. `Listen`/`Help` also show `"Need 1 Energy"` at `0` energy while keeping `"Recall Chat (Free)"` and `"Spend Time (Free)"` free.
+- **Onboarding & selector clarity (`scripts/ui_manager.gd`, `scripts/effects/dialogue_panel.gd`):** Onboarding explicitly notes `(mismatches still spend 1 Energy)` for incompatible introductions. Simplified selector rows (`Room · Name · Ready/Needs trust · Interests · Friends`) removing redundant duplicate trust text.
+- **Dense friendship arc separation & warmer victory (`scripts/string_lights.gd`, `scripts/ending.gd`):** Stratified `StringLights` arcs across distinct height tiers and endpoint insets so dense multi-edge networks stay readable. Victory ending now uses a lighter warm twilight veil (`alpha = 0.42`) and `margin_top = 128` so all completed golden friendship arcs remain clearly visible above the Victory card.
+- **Stage D portrait optimization & protagonist walk/scale fix (`scripts/characters/resident_visual.gd`, `scripts/characters/resident_portrait.gd`, `scripts/characters/protagonist_visual.gd`, `scripts/player.gd`):**
+  - Disabled `_process()` on `ResidentVisual` in `portrait_mode` and when hidden (`NOTIFICATION_VISIBILITY_CHANGED`). Measured `0.5s` visible portrait redraws dropped from `11` (`process_active = true`) to `0` (`process_active = false`).
+  - Fixed `player.gd` horizontal scale flip so `ProtagonistVisual` preserves its `0.72` scale magnitude (`±0.72`) instead of stretching to `±1.0`, and added `set_moving(bool)` driving both `SpriteFrames` (`walk`/`idle` with bottom-center ground anchor) and the procedural stride fallback.
+
+### A7.3 closure & Stage D prep validation
+
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_gameplay.gd`: 196 assertions passed (exit 0).
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_player.gd`: 16 assertions passed (exit 0).
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_production_integration.gd`: 100 assertions passed (exit 0), adding checks for dynamic Introduce energy labels, static portrait `_process` disabled, uniform left/right sprite scale, `SpriteFrames` idle/walk + bottom-center anchor, and warmer Victory presentation. Total: 312 passing assertions.
+- Non-headless `1280×720` GL Compatibility captures verified onboarding, concise selector, dense night arcs, and Victory screen with visible lights.
 
 ## A7.3 (Stage C) visual preparation & lighting layer fix — 2026-12-12
 

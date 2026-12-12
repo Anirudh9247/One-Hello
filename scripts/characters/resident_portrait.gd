@@ -9,7 +9,7 @@ var _sprite: Sprite2D
 
 func _ready() -> void:
 	_visual.resident_id = resident_id
-	_visual.portrait_mode = true
+	_visual.set_portrait_mode(true)
 	_sprite = Sprite2D.new()
 	_sprite.name = "IllustratedPortrait"
 	_sprite.centered = true

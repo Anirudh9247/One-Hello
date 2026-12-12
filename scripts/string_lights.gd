@@ -84,19 +84,24 @@ func _draw() -> void:
 			idx_a = idx_b
 			idx_b = tmp_idx
 		var span := absi(idx_b - idx_a)
-		var a_offset := Vector2(18.0, -124.0) if span == 1 else Vector2(0.0, -128.0)
-		var b_offset := Vector2(-18.0, -124.0) if span == 1 else Vector2(0.0, -128.0)
+		var inset := 20.0 if span == 1 else maxf(2.0, 12.0 - float(span) * 2.0)
+		var a_offset := Vector2(inset, -124.0 if span == 1 else -128.0)
+		var b_offset := Vector2(-inset, -124.0 if span == 1 else -128.0)
 		var a := to_local(first.to_global(a_offset))
 		var b := to_local(second.to_global(b_offset))
-		connected_doors[first_id] = a
-		connected_doors[second_id] = b
+		connected_doors[first_id] = to_local(first.to_global(Vector2(0.0, -127.0)))
+		connected_doors[second_id] = to_local(second.to_global(Vector2(0.0, -127.0)))
 		var key := _edge_key(edge)
 		var fresh := _new_keys.has(key)
 		var strength := _reveal_progress if fresh else 1.0
 		var color := Color("f6c366") if fresh else Color("e59a3c")
 		var alpha := (0.98 if fresh else 0.72) * strength
-		# Adjacent connections drape lightly downward; longer spans arch upward over intermediate doors so paths stay distinct.
-		var control_y := 18.0 if span == 1 else -(36.0 + float(span - 2) * 20.0 + float(idx_a % 2) * 8.0)
+		# Adjacent connections drape lightly downward; span 2 and longer spans occupy staggered overhead tiers.
+		var control_y := 20.0
+		if span == 2:
+			control_y = -28.0 - float(idx_a % 2) * 14.0
+		elif span >= 3:
+			control_y = -(56.0 + float(span - 3) * 20.0 + float(idx_a % 2) * 8.0)
 		var control := (a + b) * 0.5 + Vector2(0.0, control_y)
 		var points := PackedVector2Array()
 		var segments := 16

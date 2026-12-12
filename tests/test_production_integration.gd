@@ -89,6 +89,7 @@ func _run() -> void:
 	await _test_modal_and_phase_prompt_suppression(manager, player, hud, conversation)
 	await _test_stage_b_ui_behaviors(manager, player, hud, conversation)
 	await _test_stage_c_lighting_and_door_progress(scene, manager, hud)
+	await _test_stage_c_closure_and_stage_d_prep(scene, manager, player, hud, conversation)
 	await _test_ui_night_lifecycle_and_stale_callbacks(scene, manager, hud)
 
 	manager.start_game()
@@ -382,6 +383,109 @@ func _test_stage_c_lighting_and_door_progress(scene: Node, manager: Node, hud: N
 	_check(world_veil.modulate.a > 0.5 and lights.z_index > world_veil.z_index, "night phase dims corridor behind undimmed friendship lights")
 	await _wait_for_day_or_finish(manager, 5.0)
 	_check(is_zero_approx(world_veil.modulate.a), "returning to DAY clears world NightVeil alpha")
+
+func _test_stage_c_closure_and_stage_d_prep(scene: Node, manager: Node, player: CharacterBody2D, hud: Node, conversation: Node) -> void:
+	# 1. Dynamic Introduce cost labels & energy-0 cues
+	manager.start_game()
+	hud._dismiss_opening()
+	player.global_position = Vector2(106, 566)
+	await physics_frame
+	await physics_frame
+	Input.action_press("interact")
+	await physics_frame
+	Input.action_release("interact")
+	await process_frame
+	_check(conversation._introduce_button.text == "Introduce (0 Energy)", "untrusted dialogue shows Introduce (0 Energy)")
+	conversation.help_requested.emit("arjun")
+	await process_frame
+	conversation.help_requested.emit("arjun")
+	await process_frame
+	# Select Meera (untrusted -> 0 Energy)
+	conversation._second_picker.select(1)
+	conversation._on_partner_selected(1)
+	_check(conversation._introduce_button.text == "Introduce (0 Energy)", "untrusted partner shows Introduce (0 Energy)")
+	# Listen Arjun -> 0 energy left, partner Kabir untrusted still 0 Energy, Listen/Help on untrusted show Need 1 Energy
+	conversation.listen_requested.emit("arjun")
+	await process_frame
+	_check(conversation._listen_button.text.contains("Free") and conversation._help_button.text.contains("Free"), "free repeat buttons remain Free even at 0 energy")
+	conversation.close_requested.emit()
+	await process_frame
+	# Next day: build Kabir trust -> both trusted with energy > 0 shows Introduce (1 Energy); spend remaining energy -> Need 1 Energy
+	hud._execute_sleep()
+	await _wait_for_day_or_finish(manager, 5.0)
+	manager.help_resident("kabir")
+	player.global_position = Vector2(106, 566)
+	await physics_frame
+	await physics_frame
+	Input.action_press("interact")
+	await physics_frame
+	Input.action_release("interact")
+	await process_frame
+	conversation._second_picker.select(0)
+	conversation._on_partner_selected(0)
+	_check(conversation._introduce_button.text == "Introduce (1 Energy)", "trusted unbefriended pair with energy shows Introduce (1 Energy)")
+	# Introduce Arjun-Kabir -> becomes friends -> Already Friends (0)
+	conversation.introduce_requested.emit("arjun", "kabir")
+	await process_frame
+	_check(conversation._introduce_button.text == "Already Friends (0)", "existing friendship shows Already Friends (0)")
+	# Switch to Meera after building Meera trust on next day with 0 energy left -> Need 1 Energy
+	conversation.close_requested.emit()
+	await process_frame
+	manager.listen("kabir")
+	hud._execute_sleep()
+	await _wait_for_day_or_finish(manager, 5.0)
+	manager.help_resident("meera")
+	manager.help_resident("meera")
+	manager.listen("rohan")
+	player.global_position = Vector2(106, 566)
+	await physics_frame
+	await physics_frame
+	Input.action_press("interact")
+	await physics_frame
+	Input.action_release("interact")
+	await process_frame
+	conversation._second_picker.select(1)
+	conversation._on_partner_selected(1)
+	_check(conversation._introduce_button.text == "Need 1 Energy", "trusted eligible pair at 0 energy shows Need 1 Energy")
+	conversation.close_requested.emit()
+	await process_frame
+
+	# 2. Static portrait does not run per-frame _process redraws
+	var portrait_art: Node = conversation.get_node("Content/ResidentHeader/PortraitFrame/ResidentPortrait/ResidentArt")
+	_check(not portrait_art.is_processing(), "static portrait disables per-frame _process redraws")
+
+	# 3. Protagonist scale preserved when facing left/right & SpriteFrames idle/walk + ground anchor
+	var p_visual := player.get_node("ProtagonistVisual") as Node2D
+	var initial_scale_y: float = absf(p_visual.scale.y)
+	Input.action_press("move_left")
+	await physics_frame
+	await physics_frame
+	Input.action_release("move_left")
+	_check(is_equal_approx(absf(p_visual.scale.x), initial_scale_y) and p_visual.scale.x < 0.0, "moving left preserves uniform sprite scale magnitude")
+	var frames := SpriteFrames.new()
+	var img := Image.create(80, 190, false, Image.FORMAT_RGBA8)
+	var tex := ImageTexture.create_from_image(img)
+	frames.add_animation("idle")
+	frames.add_frame("idle", tex)
+	frames.add_animation("walk")
+	frames.add_frame("walk", tex)
+	p_visual.set_sprite_frames(frames)
+	var anim_sprite := p_visual.get_node_or_null("IllustratedSprite") as AnimatedSprite2D
+	_check(anim_sprite != null and not anim_sprite.centered and is_equal_approx(anim_sprite.offset.x, -40.0) and is_equal_approx(anim_sprite.offset.y, -190.0), "SpriteFrames uses bottom-center ground anchor")
+	Input.action_press("move_right")
+	await physics_frame
+	_check(anim_sprite.animation == "walk", "walking switches SpriteFrames to walk animation")
+	Input.action_release("move_right")
+	await physics_frame
+	_check(anim_sprite.animation == "idle", "stopping returns SpriteFrames to idle animation")
+	p_visual.set_sprite_frames(null)
+
+	# 4. Warmer victory veil & preserved lights visibility
+	hud._ending_screen.show_ending(true, {"listen_actions": 6, "help_actions": 9, "introduction_attempts": 6, "nights_completed": 6})
+	_check(hud._ending_screen._veil.color.a < 0.55 and hud._ending_screen._card_margin.get_theme_constant("margin_top") > 0, "victory ending uses lighter warm veil and leaves top lights visible")
+	hud._ending_screen.hide()
+	manager.start_game()
+	await process_frame
 
 func _wait_for_day_or_finish(manager: Node, max_seconds: float) -> bool:
 	var deadline := Time.get_ticks_msec() + int(max_seconds * 1000.0)

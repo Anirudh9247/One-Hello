@@ -316,7 +316,7 @@ func _build_opening_overlay() -> void:
 		"• You have 7 days and 3 energy per day (unused energy does not carry over).",
 		"• Listen (1 Energy) reveals a resident's interests; Recall Chat afterward is Free.",
 		"• Help (1 Energy) earns trust until they are Ready to Meet Others.",
-		"• Introduce (1 Energy) connects two trusted residents who share an interest.",
+		"• Introduce (1 Energy) connects two trusted residents who share an interest (mismatches still spend 1 Energy).",
 		"• Sleep advances to Night, when trusted neighbors with a mutual friend may bond on their own.",
 		"• Victory: all 6 residents form one connected community, and everyone has at least 2 friends."
 	]
@@ -466,7 +466,7 @@ func _on_resident_interacted(resident_id: String) -> void:
 		return
 	if _feedback_popup != null:
 		_feedback_popup.cancel()
-	_dialogue_panel.present(resident, state["residents"], state["phase"], _opening_line(resident), state.get("friendships", []))
+	_dialogue_panel.present(resident, state["residents"], state["phase"], _opening_line(resident), state.get("friendships", []), int(state.get("energy", 3)))
 	_dialogue_panel.show()
 	_sync_modal_lock()
 
@@ -543,7 +543,7 @@ func _on_action_completed(result: Dictionary) -> void:
 		var state: Dictionary = _manager.get_view_state()
 		var resident := _resident_by_id(state, _selected_resident_id)
 		if not resident.is_empty():
-			_dialogue_panel.present(resident, state["residents"], state["phase"], message, state.get("friendships", []))
+			_dialogue_panel.present(resident, state["residents"], state["phase"], message, state.get("friendships", []), int(state.get("energy", 3)))
 	if action == "sleep" and ok:
 		_night_generation += 1
 		_night_running = true
@@ -744,7 +744,7 @@ func _refresh() -> void:
 	if not _skip_next_dialogue_refresh and _dialogue_panel.visible:
 		var resident := _resident_by_id(state, _selected_resident_id)
 		if not resident.is_empty():
-			_dialogue_panel.present(resident, state["residents"], phase, "", edges)
+			_dialogue_panel.present(resident, state["residents"], phase, "", edges, energy)
 	if _notebook_panel.visible:
 		_refresh_notebook(state)
 	if phase != "FINISHED":

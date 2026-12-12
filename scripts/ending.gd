@@ -3,6 +3,10 @@ class_name EndingScreen
 
 signal restart_requested
 
+var _veil: ColorRect
+var _card_margin: MarginContainer
+var _card: PanelContainer
+var _eyebrow: Label
 var _title: Label
 var _message: Label
 var _stats: Label
@@ -10,25 +14,29 @@ var _stats: Label
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var veil := ColorRect.new()
-	veil.color = Color(JournalTheme.NIGHT_INDIGO.r, JournalTheme.NIGHT_INDIGO.g, JournalTheme.NIGHT_INDIGO.b, 0.88)
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(veil)
+	_veil = ColorRect.new()
+	_veil.color = Color(JournalTheme.NIGHT_INDIGO.r, JournalTheme.NIGHT_INDIGO.g, JournalTheme.NIGHT_INDIGO.b, 0.80)
+	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_veil)
+	_card_margin = MarginContainer.new()
+	_card_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_card_margin)
 	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(580, 0)
-	card.add_theme_stylebox_override("panel", JournalTheme.make_panel_style(JournalTheme.PARCHMENT, JournalTheme.WALNUT, 2, 16, 36.0, 30.0))
-	center.add_child(card)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_card_margin.add_child(center)
+	_card = PanelContainer.new()
+	_card.custom_minimum_size = Vector2(580, 0)
+	_card.add_theme_stylebox_override("panel", JournalTheme.make_panel_style(JournalTheme.PARCHMENT, JournalTheme.WALNUT, 2, 16, 36.0, 28.0))
+	center.add_child(_card)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 16)
-	card.add_child(content)
-	var eyebrow := Label.new()
-	eyebrow.text = "SMALL BEGINNINGS"
-	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	JournalTheme.style_label(eyebrow, 12, JournalTheme.HONEY_OAK)
-	content.add_child(eyebrow)
+	content.add_theme_constant_override("separation", 14)
+	_card.add_child(content)
+	_eyebrow = Label.new()
+	_eyebrow.text = "SMALL BEGINNINGS"
+	_eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	JournalTheme.style_label(_eyebrow, 12, JournalTheme.HONEY_OAK)
+	content.add_child(_eyebrow)
 	_title = Label.new()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -57,10 +65,18 @@ func _ready() -> void:
 
 func show_ending(won: bool, statistics: Dictionary) -> void:
 	if won:
+		_veil.color = Color(0.14, 0.12, 0.10, 0.42)
+		_card_margin.add_theme_constant_override("margin_top", 128)
+		_card.add_theme_stylebox_override("panel", JournalTheme.make_panel_style(JournalTheme.PARCHMENT, JournalTheme.AMBER, 3, 16, 36.0, 26.0))
+		_eyebrow.text = "SMALL BEGINNINGS  ·  A CONNECTED CORRIDOR"
 		_title.text = "The hallway feels different."
 		_message.text = "A few small hellos became a community. Everyone in the corridor now has friends of their own."
 		_title.add_theme_color_override("font_color", JournalTheme.WALNUT)
 	else:
+		_veil.color = Color(JournalTheme.NIGHT_INDIGO.r, JournalTheme.NIGHT_INDIGO.g, JournalTheme.NIGHT_INDIGO.b, 0.80)
+		_card_margin.add_theme_constant_override("margin_top", 0)
+		_card.add_theme_stylebox_override("panel", JournalTheme.make_panel_style(JournalTheme.PARCHMENT, JournalTheme.WALNUT, 2, 16, 36.0, 28.0))
+		_eyebrow.text = "SMALL BEGINNINGS"
 		_title.text = "The week comes to a close."
 		_message.text = "A few warm moments took root, though the whole hallway has not quite come together yet. Small beginnings are always waiting for tomorrow."
 		_title.add_theme_color_override("font_color", JournalTheme.ESPRESSO)

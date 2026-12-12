@@ -16,14 +16,32 @@ const PALETTES := {
 
 var _idle_time: float = 0.0
 
+func _ready() -> void:
+	_sync_processing()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_sync_processing()
+
 func set_resident(value: String) -> void:
 	resident_id = value
+	_sync_processing()
 	queue_redraw()
 
+func set_portrait_mode(enabled: bool) -> void:
+	portrait_mode = enabled
+	_sync_processing()
+	queue_redraw()
+
+func _sync_processing() -> void:
+	set_process(idle_motion and not portrait_mode and is_visible_in_tree())
+
 func _process(delta: float) -> void:
-	if idle_motion:
-		_idle_time += delta
-		queue_redraw()
+	if portrait_mode or not idle_motion or not is_visible_in_tree():
+		set_process(false)
+		return
+	_idle_time += delta
+	queue_redraw()
 
 func _draw() -> void:
 	var palette: Dictionary = PALETTES.get(resident_id, PALETTES["arjun"])

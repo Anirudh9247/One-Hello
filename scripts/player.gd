@@ -37,18 +37,27 @@ func _ready() -> void:
 	$InteractionArea.area_exited.connect(_on_area_exited)
 
 func _physics_process(_delta: float) -> void:
+	var visual := get_node_or_null("ProtagonistVisual") as Node2D
 	if _phase != "DAY" or _input_locked:
 		velocity = Vector2.ZERO
 		move_and_slide()
+		if visual != null and visual.has_method("set_moving"):
+			visual.set_moving(false)
 		if _phase != "DAY":
 			_set_interaction_target(null)
 		return
 	velocity = Vector2(Input.get_axis("move_left", "move_right") * movement_speed, 0.0)
 	move_and_slide()
 	global_position.x = clampf(global_position.x, corridor_min_x, corridor_max_x)
-	var visual := get_node_or_null("ProtagonistVisual") as Node2D
-	if visual != null and not is_zero_approx(velocity.x):
-		visual.scale.x = -1.0 if velocity.x < 0.0 else 1.0
+	var moving := not is_zero_approx(velocity.x)
+	if visual != null:
+		if moving:
+			var mag_x := absf(visual.scale.x)
+			if is_zero_approx(mag_x):
+				mag_x = 0.72
+			visual.scale.x = -mag_x if velocity.x < 0.0 else mag_x
+		if visual.has_method("set_moving"):
+			visual.set_moving(moving)
 	_update_interaction_target()
 	if Input.is_action_just_pressed("interact") and is_instance_valid(_interaction_target):
 		resident_interaction_requested.emit(_resident_id(_interaction_target))
