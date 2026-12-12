@@ -3,11 +3,14 @@
 [ext_resource type="Script" path="res://scripts/effects/notification_popup.gd" id="1_popup"]
 
 [node name="NotificationPopup" type="PanelContainer"]
-custom_minimum_size = Vector2(460, 54)
+custom_minimum_size = Vector2(460, 46)
 script = ExtResource("1_popup")
 
 [node name="Message" type="Label" parent="."]
+custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
+theme_override_font_sizes/font_size = 15
 text = "A small hello begins here."
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 3

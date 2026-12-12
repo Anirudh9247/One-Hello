@@ -1,7 +1,25 @@
 # ONE HELLO — Project Progress
 
 **Updated:** 2026-12-12 (Asia/Calcutta)
-**Scope completed:** A0-A4, A5.1, A5.2 integration, and A7.1 (Stage A) stability corrections on `integration/one-hello`.
+**Scope completed:** A0-A4, A5.1, A5.2 integration, A7.1 (Stage A), and A7.2 (Stage B) UI/UX upgrade on `integration/one-hello`.
+
+## A7.2 (Stage B) UI/UX upgrade — 2026-12-12
+
+- Added a shared hostel-journal design system (`scripts/ui/journal_theme.gd`) using the approved Parchment (`#FAF3E6`), Walnut (`#5B3E2B`), Honey Oak (`#8C6239`), Warm Amber (`#E59A3C`), Night Indigo (`#1B263B`), Sage (`#7BA05B`), and Espresso (`#2D221C`) palette across HUD, modals, journal, notifications, and endings.
+- Added a lightweight opening title and onboarding overlay (`OpeningOverlay` with `"Six rooms. Six strangers. One quiet corridor."`, 7-day / 3-energy rules, victory conditions, and `Move In` button) over the live corridor with safe input locking (`A/D`, arrows, `E`, and `Sleep` blocked until dismissed).
+- Upgraded the top/bottom HUD in `scripts/ui_manager.gd`: compact TopBar clearing the background bulletin board, custom 3-chai-cup `ChaiEnergyMeter` (`scripts/ui/chai_energy_meter.gd`) paired with numeric `X / 3 Energy`, persistent controls hint footer, and viewport-responsive centering.
+- Fixed `DialoguePanel` (`scenes/effects/dialogue_panel.tscn`, `scripts/effects/dialogue_panel.gd`) portrait clipping and empty vertical padding; added `"Listen (1 Energy)"` / `"Recall Chat (Free)"`, `"Help (1 Energy)"` / `"Spend Time (Free)"`, `"Ready to Meet Others"` cue, partner selector persistence across refreshes with live qualitative trust/discovered-interest/friendship cues, and eliminated redundant double `present()` calls.
+- Upgraded `ResidentNotebook` into a scrollable `HOSTEL JOURNAL` showing all six resident profiles with qualitative trust, discovered interests only, and existing friend names without numerical friendship counts.
+- Added `SleepConfirmOverlay` warning when unused energy remains while allowing instant sleep at `0` energy, mutual exclusivity across modals, and `Esc` dismissal.
+- Repositioned and wrapped `NotificationPopup` (`scenes/effects/notification_popup.tscn`, `scripts/effects/notification_popup.gd`) below the TopBar, suppressed redundant toasts while `DialoguePanel` is open, added concise overnight ripple friend summaries, and cancelled active toasts on modal open, finish, and restart.
+- Upgraded `StringLights` (`scripts/string_lights.gd`) to render distinct quadratic Bezier arcs by door span with endpoint anchor bulbs on connected doors only, and moved door `ResidentName` onto upper door nameplates with `[E]  Talk` pill prompts (`scenes/resident_door.tscn`, `scripts/resident_door.gd`).
+
+### A7.2 validation
+
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_gameplay.gd`: 196 assertions passed (exit 0).
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_player.gd`: 16 assertions passed (exit 0).
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_production_integration.gd`: 80 assertions passed (exit 0), including opening overlay lock, modal exclusivity, `Esc` handling, partner selection persistence, energy-cost labels, hidden-interest protection, notebook friendship accuracy, sleep confirmation/cancellation, notification suppression/cancellation, and preserved Stage A night timings (`2.04s` no-ripple, `1.96s` with-ripple). Total: 292 passing assertions.
+- Non-headless GL Compatibility runtime captures verified all 13+ Stage B states at `1280×720` and `960×540` with zero runtime errors.
 
 ## A7.1 (Stage A) night lifecycle & interaction prompt corrections — 2026-12-12
 

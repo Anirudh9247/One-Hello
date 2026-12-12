@@ -25,7 +25,7 @@
     "invalid_resident": "That resident is not available right now.",
     "self_introduction": "You cannot introduce someone to themselves. Choose another resident.",
     "duplicate_friendship": "{first} and {second} already know each other. Their connection is already there.",
-    "insufficient_trust": "{first} is not ready for an introduction yet. Spend a little more time getting to know them.",
+    "insufficient_trust": "Both {first} and {second} need to feel comfortable with you before an introduction can work. Build a little more trust first (0 Energy spent).",
     "insufficient_energy": "You have used today's energy. Rest will bring a fresh start tomorrow.",
     "wrong_phase": "The hallway is quiet for the night. Wait for morning before starting another conversation.",
     "night_started": "The lights dim. Across the hallway, the residents' connections begin to glow.",

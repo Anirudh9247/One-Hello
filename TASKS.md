@@ -56,6 +56,14 @@ Member A roadmap, updated after A0 corrections and A1-A3 implementation. Member 
 - [x] Add production-scene binding and interaction regression coverage.
 - [ ] Member B review of the integration and final visual polish.
 
+## A7 — Post-integration polish & validation
+
+- [x] **A7.1 (Stage A):** Fix P0 night animation lifecycle hang and synchronize `Player` / `ResidentDoor` prompts and spawn state.
+- [x] **A7.2 (Stage B):** Hostel-journal UI theme, opening onboarding overlay, chai-cup energy HUD, dialogue/selector fixes, scrollable journal with friend names, sleep confirmation, notification lifecycle, curved `StringLights`, and door nameplates.
+- [ ] **A7.3 (Stage C):** Visual atmosphere, character portrait/sprite distinctiveness, and corridor polish.
+- [ ] **A7.4 (Stage D):** Performance/redraw optimization, movement animation, and optional lightweight audio.
+- [ ] **A8 / A9:** Full playthroughs, regenerated Windows/Web exports, browser verification, credits, and release freeze.
+
 ## A6 — Release
 
 - [x] Prepare Windows x86_64 and single-thread Web export presets (export itself remains unverified).

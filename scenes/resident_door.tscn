@@ -18,26 +18,34 @@ shape = SubResource("RectangleShape2D_interact")
 
 [node name="RoomNumber" type="Label" parent="."]
 offset_left = -49.0
-offset_top = -100.0
+offset_top = -104.0
 offset_right = 49.0
-offset_bottom = -62.0
+offset_bottom = -80.0
+theme_override_colors/font_color = Color(0.176471, 0.133333, 0.109804, 1)
+theme_override_font_sizes/font_size = 15
 text = "101"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="ResidentName" type="Label" parent="."]
-offset_left = -85.0
-offset_top = 123.0
-offset_right = 85.0
-offset_bottom = 150.0
+offset_left = -56.0
+offset_top = -80.0
+offset_right = 56.0
+offset_bottom = -55.0
+theme_override_colors/font_color = Color(0.176471, 0.133333, 0.109804, 1)
+theme_override_font_sizes/font_size = 17
 text = "Arjun"
 horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="InteractionPrompt" type="Label" parent="."]
 visible = false
-offset_left = -66.0
-offset_top = -160.0
-offset_right = 66.0
-offset_bottom = -132.0
-text = "E   TALK"
+offset_left = -56.0
+offset_top = -168.0
+offset_right = 56.0
+offset_bottom = -136.0
+theme_override_colors/font_color = Color(0.980392, 0.952941, 0.901961, 1)
+theme_override_font_sizes/font_size = 14
+text = "[E]  Talk"
 horizontal_alignment = 1
+vertical_alignment = 1
