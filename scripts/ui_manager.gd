@@ -24,9 +24,16 @@ var _dialogue_data: Dictionary = {}
 var _night_generation: int = 0
 var _night_running: bool = false
 var _night_veil_tween: Tween
+var _night_sequence_timer: Timer
+var _night_sequence_token: int = 0
+var _current_target_id: String = ""
 
 func _ready() -> void:
 	_manager = get_node("/root/GameManager")
+	_night_sequence_timer = Timer.new()
+	_night_sequence_timer.one_shot = true
+	_night_sequence_timer.timeout.connect(_on_night_sequence_timer_timeout)
+	add_child(_night_sequence_timer)
 	_load_dialogue()
 	_build_hud()
 	_bind_gameplay_signals()
@@ -181,7 +188,10 @@ func _bind_doors() -> void:
 			player.connect("resident_interaction_requested", request_callback)
 		if player.has_signal("interaction_target_changed") and not player.is_connected("interaction_target_changed", target_callback):
 			player.connect("interaction_target_changed", target_callback)
+		if player.has_method("get_interaction_target_id"):
+			_current_target_id = str(player.get_interaction_target_id())
 		_sync_modal_lock()
+		_sync_door_selection()
 
 func _make_label(text: String, size: int = 16, color: Color = Color("f4ead9")) -> Label:
 	var label := Label.new()
@@ -219,8 +229,6 @@ func _on_resident_interacted(resident_id: String) -> void:
 	if state.get("phase", "") != "DAY":
 		return
 	_selected_resident_id = resident_id
-	for id in _doors:
-		_doors[id].set_selected(id == resident_id)
 	var resident := _resident_by_id(state, resident_id)
 	if resident.is_empty():
 		return
@@ -229,9 +237,8 @@ func _on_resident_interacted(resident_id: String) -> void:
 	_sync_modal_lock()
 
 func _on_interaction_target_changed(resident_id: String) -> void:
-	for id in _doors:
-		if is_instance_valid(_doors[id]):
-			_doors[id].set_selected(id == resident_id)
+	_current_target_id = resident_id
+	_sync_door_selection()
 
 func _opening_line(resident: Dictionary) -> String:
 	var text: Dictionary = _dialogue_data.get("opening", {})
@@ -294,28 +301,59 @@ func _result_message(result: Dictionary) -> String:
 	return str(lines.get(code, "The hallway settles around the conversation.")).format(values)
 
 func _run_night_sequence(result: Dictionary, token: int) -> void:
+	if token != _night_generation or not _night_running:
+		return
+	var state: Dictionary = _manager.get_view_state()
+	if str(state.get("phase", "")) != "NIGHT":
+		_cancel_night_sequence()
+		return
 	_set_doors_enabled(false)
+	_sync_door_selection()
+	if _night_sequence_timer != null:
+		_night_sequence_timer.stop()
 	if _night_veil_tween != null and _night_veil_tween.is_running():
 		_night_veil_tween.kill()
 	_night_veil.modulate.a = 0.0
 	_night_veil_tween = create_tween()
 	_night_veil_tween.tween_property(_night_veil, "modulate:a", 0.48, 0.65).set_trans(Tween.TRANS_SINE)
-	var state: Dictionary = _manager.get_view_state()
 	var connections: Array[Dictionary] = result.get("connections", [])
 	var light_tween: Tween
 	if _friendship_lights != null:
-		light_tween = _friendship_lights.animate_connections(state.get("friendships", []), connections, 1.5)
-	if light_tween != null:
-		await light_tween.finished
-	else:
-		await get_tree().create_timer(1.0).timeout
-	if _night_veil_tween != null:
-		await _night_veil_tween.finished
-	await get_tree().create_timer(0.25).timeout
+		light_tween = _friendship_lights.animate_connections(state.get("friendships", []), connections, 1.55)
+	_night_sequence_token = token
+	if light_tween != null and light_tween.is_valid():
+		light_tween.finished.connect(_on_night_lights_finished.bind(token), CONNECT_ONE_SHOT)
+	elif _night_sequence_timer != null:
+		_night_sequence_timer.start(2.05)
+
+func _on_night_lights_finished(token: int) -> void:
 	if token != _night_generation or not _night_running:
 		return
-	state = _manager.get_view_state()
-	if state.get("phase", "") != "NIGHT":
+	if _night_veil_tween != null and _night_veil_tween.is_valid() and _night_veil_tween.is_running():
+		_night_veil_tween.finished.connect(_on_night_veil_finished.bind(token), CONNECT_ONE_SHOT)
+		return
+	_start_night_settle_timer(token)
+
+func _on_night_veil_finished(token: int) -> void:
+	if token != _night_generation or not _night_running:
+		return
+	_start_night_settle_timer(token)
+
+func _start_night_settle_timer(token: int) -> void:
+	if token != _night_generation or not _night_running:
+		return
+	_night_sequence_token = token
+	if _night_sequence_timer != null:
+		_night_sequence_timer.start(0.4)
+
+func _on_night_sequence_timer_timeout() -> void:
+	_finish_night_sequence(_night_sequence_token)
+
+func _finish_night_sequence(token: int) -> void:
+	if token != _night_generation or not _night_running:
+		return
+	var state: Dictionary = _manager.get_view_state()
+	if str(state.get("phase", "")) != "NIGHT":
 		_cancel_night_sequence()
 		return
 	_night_running = false
@@ -339,8 +377,6 @@ func _on_restart_requested() -> void:
 
 func _close_conversation() -> void:
 	_dialogue_panel.hide()
-	if _doors.has(_selected_resident_id):
-		_doors[_selected_resident_id].set_selected(false)
 	_selected_resident_id = ""
 	_sync_modal_lock()
 
@@ -404,6 +440,8 @@ func _trust_description(trust: int, required: int) -> String:
 	return "Trust: Comfortable with you"
 
 func _sync_modal_lock() -> void:
+	if not is_inside_tree() or _manager == null or not is_instance_valid(_manager):
+		return
 	var locked := _has_open_modal()
 	var player := get_tree().get_first_node_in_group("player")
 	if player != null and player.has_method("set_input_locked"):
@@ -411,6 +449,23 @@ func _sync_modal_lock() -> void:
 	if _sleep_button != null:
 		var state: Dictionary = _manager.get_view_state()
 		_sleep_button.disabled = str(state.get("phase", "")) != "DAY" or locked
+	_sync_door_selection()
+
+func _sync_door_selection() -> void:
+	if not is_inside_tree() or _manager == null or not is_instance_valid(_manager):
+		return
+	var state: Dictionary = _manager.get_view_state()
+	var active_day := str(state.get("phase", "")) == "DAY"
+	var show_target := ""
+	if active_day and not _has_open_modal():
+		var player := get_tree().get_first_node_in_group("player")
+		if player != null and player.has_method("get_interaction_target_id"):
+			_current_target_id = str(player.get_interaction_target_id())
+		show_target = _current_target_id
+	for id in _doors:
+		var door: Node = _doors[id]
+		if is_instance_valid(door) and door.has_method("set_selected"):
+			door.set_selected(not show_target.is_empty() and id == show_target)
 
 func _has_open_modal() -> bool:
 	return (_dialogue_panel != null and _dialogue_panel.visible) or (_notebook_panel != null and _notebook_panel.visible) or (_ending_screen != null and _ending_screen.visible)
@@ -429,6 +484,9 @@ func _set_doors_enabled(enabled: bool) -> void:
 func _cancel_night_sequence() -> void:
 	_night_generation += 1
 	_night_running = false
+	_night_sequence_token = _night_generation
+	if _night_sequence_timer != null:
+		_night_sequence_timer.stop()
 	if _friendship_lights != null:
 		_friendship_lights.cancel_animation()
 	if _night_veil_tween != null and _night_veil_tween.is_running():
@@ -438,6 +496,7 @@ func _cancel_night_sequence() -> void:
 	if _manager != null and is_instance_valid(_manager):
 		var state: Dictionary = _manager.get_view_state()
 		_set_doors_enabled(state.get("phase", "") == "DAY")
+		_sync_door_selection()
 
 func phase_label_size_flags(label: Label) -> void:
 	label.custom_minimum_size.x = 84.0

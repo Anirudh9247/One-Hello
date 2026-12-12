@@ -18,6 +18,11 @@ var _interaction_target: Area2D
 func set_input_locked(locked: bool) -> void:
 	_input_locked = locked
 
+func get_interaction_target_id() -> String:
+	if _phase != "DAY" or not is_instance_valid(_interaction_target):
+		return ""
+	return _resident_id(_interaction_target)
+
 func _ready() -> void:
 	add_to_group("player")
 	_game_manager = get_node_or_null("/root/GameManager")

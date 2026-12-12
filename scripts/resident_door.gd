@@ -17,6 +17,7 @@ signal proximity_changed(resident_id: String, nearby: bool)
 
 var _nearby_player: Node2D
 var _is_selected: bool = false
+var _interaction_enabled: bool = true
 
 func _ready() -> void:
 	_area.collision_mask = interaction_collision_mask
@@ -39,15 +40,20 @@ func interact() -> bool:
 	return true
 
 func set_interaction_enabled(enabled: bool) -> void:
+	_interaction_enabled = enabled
 	_area.monitoring = enabled
 	if not enabled:
 		_nearby_player = null
-		_prompt.visible = false
+		_is_selected = false
+	_prompt.visible = _is_selected and _interaction_enabled
+	queue_redraw()
 
 func set_selected(value: bool) -> void:
-	if _is_selected == value:
+	var prompt_visible := value and _interaction_enabled
+	if _is_selected == value and _prompt.visible == prompt_visible:
 		return
 	_is_selected = value
+	_prompt.visible = prompt_visible
 	queue_redraw()
 
 func is_player_nearby() -> bool:
@@ -57,14 +63,12 @@ func _on_body_entered(body: Node2D) -> void:
 	if not (body.is_in_group("player") or body is CharacterBody2D):
 		return
 	_nearby_player = body
-	_prompt.visible = true
 	proximity_changed.emit(resident_id, true)
 
 func _on_body_exited(body: Node2D) -> void:
 	if body != _nearby_player:
 		return
 	_nearby_player = null
-	_prompt.visible = false
 	proximity_changed.emit(resident_id, false)
 
 func _draw() -> void:

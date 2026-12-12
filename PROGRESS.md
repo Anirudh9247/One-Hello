@@ -1,7 +1,20 @@
 # ONE HELLO — Project Progress
 
 **Updated:** 2026-12-12 (Asia/Calcutta)
-**Scope completed:** A0-A4, A5.1, and local A5.2 integration on `integration/one-hello`.
+**Scope completed:** A0-A4, A5.1, A5.2 integration, and A7.1 (Stage A) stability corrections on `integration/one-hello`.
+
+## A7.1 (Stage A) night lifecycle & interaction prompt corrections — 2026-12-12
+
+- Fixed P0 30-second night hang in `scripts/ui_manager.gd`: `_run_night_sequence` previously awaited `_night_veil_tween.finished` after `light_tween` (`1.5s`) or the `1.0s` timer had already outlasted the `0.65s` veil tween, causing every night to stall until `GameManager`'s 30-second emergency timeout. Replaced the post-completion await with signal/timer-driven completion (`_night_sequence_timer`, generation token `_night_generation`, and `is_running()` checks). `GameManager`'s 30-second fallback remains untouched.
+- Synchronized door selection and `"E   TALK"` prompt authority in `scripts/resident_door.gd`, `scripts/player.gd`, `scenes/resident_door.tscn`, and `scripts/ui_manager.gd`: `ResidentDoor._prompt.visible` is now driven strictly by `Player`'s target (`set_selected` + `_interaction_enabled`) rather than independent `body_entered` detection. Adjusted `ResidentDoor/InteractionArea` width from `170` to `80` (`±98px` combined reach with `Player`'s `58px` sensor) so spawn `(640, 566)` and mid-door gaps start unselected with no prompt, while `Player` collision dimensions and all door IDs/groups/metadata remain unchanged.
+- Guarded `UIManager._sync_modal_lock` and `_sync_door_selection` with `is_inside_tree()` to prevent teardown `get_tree()` null errors during scene exit.
+
+### A7.1 validation
+
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_gameplay.gd`: 196 assertions passed (exit 0).
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_player.gd`: 16 assertions passed (exit 0).
+- `..\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/test_production_integration.gd`: 57 assertions passed (exit 0), covering all six resident prompt/highlight mappings, neutral spawn/gap deselection, modal/phase prompt suppression, night with/without ripple through the UI lifecycle (`2.05s` and `1.96s`), duplicate acknowledgement rejection, and stale callback rejection after restart and simulated timeout. Total: 269 passing assertions.
+- Non-headless `1280×720` GL Compatibility runtime capture verified all 7 Stage A states with zero errors and measured `1.963s` (night without ripple) and `1.898s` (night with ripple).
 
 ## A5.2 integration checkpoint — 2026-12-12
 

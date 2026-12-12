@@ -72,6 +72,13 @@ func _run() -> void:
 	hud._toggle_notebook()
 	var resident_lines: Array = hud._notebook_content.get_children()
 	_check(not resident_lines.is_empty() and not str(resident_lines[1].text).contains("Trust 0 /"), "production notebook uses qualitative trust and avoids numerical graph counts")
+	hud._close_notebook()
+	await process_frame
+
+	await _test_spawn_and_six_door_prompt_sync(scene, manager, player, hud, conversation)
+	await _test_modal_and_phase_prompt_suppression(manager, player, hud, conversation)
+	await _test_ui_night_lifecycle_and_stale_callbacks(scene, manager, hud)
+
 	manager.start_game()
 	scene.queue_free()
 	await process_frame
@@ -81,3 +88,170 @@ func _run() -> void:
 	else:
 		printerr("FAIL: %d production integration check(s)" % _failures)
 		quit(1)
+
+func _door_map() -> Dictionary:
+	var result := {}
+	for door in get_nodes_in_group("resident_doors"):
+		result[str(door.get("resident_id"))] = door
+	return result
+
+func _selected_doors(doors: Dictionary) -> Array[String]:
+	var selected: Array[String] = []
+	for id in RESIDENT_IDS:
+		if doors.has(id) and doors[id]._is_selected:
+			selected.append(id)
+	return selected
+
+func _prompted_doors(doors: Dictionary) -> Array[String]:
+	var prompted: Array[String] = []
+	for id in RESIDENT_IDS:
+		if doors.has(id) and doors[id].get_node("InteractionPrompt").visible:
+			prompted.append(id)
+	return prompted
+
+func _test_spawn_and_six_door_prompt_sync(_scene: Node, manager: Node, player: CharacterBody2D, hud: Node, conversation: Node) -> void:
+	manager.start_game()
+	player.global_position = Vector2(640, 566)
+	await physics_frame
+	await physics_frame
+	var doors := _door_map()
+	_check(player.get_interaction_target_id() == "", "spawn position between doors starts with no selected resident target")
+	_check(_selected_doors(doors).is_empty() and _prompted_doors(doors).is_empty(), "spawn position shows no door highlight or E prompt")
+
+	for id in RESIDENT_IDS:
+		var door: Node2D = doors[id]
+		player.global_position = Vector2(door.global_position.x, 566)
+		await physics_frame
+		await physics_frame
+		_check(player.get_interaction_target_id() == id, "standing at door %s selects that resident" % id)
+		_check(_selected_doors(doors) == [id] and _prompted_doors(doors) == [id], "highlight and E prompt agree exclusively on %s" % id)
+		Input.action_press("interact")
+		await physics_frame
+		Input.action_release("interact")
+		await process_frame
+		_check(conversation.visible and conversation.resident_id() == id, "E opens conversation for %s" % id)
+		conversation.close_requested.emit()
+		await process_frame
+
+	# Move from Arjun (106) into neutral gap (213) then to Kabir (320)
+	player.global_position = Vector2(106, 566)
+	await physics_frame
+	await physics_frame
+	_check(_prompted_doors(doors) == ["arjun"], "moving back to arjun shows only arjun prompt")
+	player.global_position = Vector2(213, 566)
+	await physics_frame
+	await physics_frame
+	_check(player.get_interaction_target_id() == "" and _selected_doors(doors).is_empty() and _prompted_doors(doors).is_empty(), "neutral gap between adjacent doors clears selection and prompt")
+	player.global_position = Vector2(320, 566)
+	await physics_frame
+	await physics_frame
+	_check(player.get_interaction_target_id() == "kabir" and _selected_doors(doors) == ["kabir"] and _prompted_doors(doors) == ["kabir"], "moving to adjacent door kabir updates highlight and prompt")
+
+func _test_modal_and_phase_prompt_suppression(manager: Node, player: CharacterBody2D, hud: Node, conversation: Node) -> void:
+	var doors := _door_map()
+	player.global_position = Vector2(106, 566)
+	await physics_frame
+	await physics_frame
+	_check(_prompted_doors(doors) == ["arjun"], "prompt is visible at door before opening modal")
+	Input.action_press("interact")
+	await physics_frame
+	Input.action_release("interact")
+	await process_frame
+	_check(conversation.visible and _selected_doors(doors).is_empty() and _prompted_doors(doors).is_empty(), "open conversation suppresses door highlight and prompt")
+	conversation.close_requested.emit()
+	await process_frame
+	_check(not conversation.visible and _selected_doors(doors) == ["arjun"] and _prompted_doors(doors) == ["arjun"], "closing conversation restores nearby door highlight and prompt")
+
+	hud._toggle_notebook()
+	await process_frame
+	_check(_selected_doors(doors).is_empty() and _prompted_doors(doors).is_empty(), "open notebook suppresses door highlight and prompt")
+	hud._close_notebook()
+	await process_frame
+	_check(_selected_doors(doors) == ["arjun"] and _prompted_doors(doors) == ["arjun"], "closing notebook restores nearby door highlight and prompt")
+
+	manager.sleep()
+	await process_frame
+	await physics_frame
+	_check(_selected_doors(doors).is_empty() and _prompted_doors(doors).is_empty(), "NIGHT phase suppresses door highlight and prompt")
+	manager.complete_night()
+	for _i in range(6):
+		manager.sleep()
+		manager.complete_night()
+	await process_frame
+	await physics_frame
+	_check(manager.get_view_state()["phase"] == "FINISHED" and _selected_doors(doors).is_empty() and _prompted_doors(doors).is_empty(), "FINISHED phase suppresses door highlight and prompt")
+
+func _test_ui_night_lifecycle_and_stale_callbacks(_scene: Node, manager: Node, hud: Node) -> void:
+	# 1. Night without ripple through UI sleep button
+	manager.start_game()
+	await process_frame
+	var start_ms := Time.get_ticks_msec()
+	hud._on_sleep_pressed()
+	var day_advanced := await _wait_for_day_or_finish(manager, 5.0)
+	var elapsed_no_ripple := float(Time.get_ticks_msec() - start_ms) / 1000.0
+	var state: Dictionary = manager.get_view_state()
+	_check(day_advanced and state["day"] == 2 and state["phase"] == "DAY", "night without ripple completes through UI lifecycle")
+	_check(elapsed_no_ripple >= 1.5 and elapsed_no_ripple < 5.0, "night without ripple completes in normal duration (%.2fs) without 30s timeout" % elapsed_no_ripple)
+	_check(not manager.complete_night(), "duplicate complete_night after UI completion is rejected")
+
+	# 2. Night with ripple through UI sleep button
+	manager.help_resident("arjun")
+	manager.help_resident("arjun")
+	manager.help_resident("kabir")
+	hud._on_sleep_pressed()
+	await _wait_for_day_or_finish(manager, 5.0)
+	manager.help_resident("meera")
+	manager.help_resident("meera")
+	manager.introduce("arjun", "kabir")
+	hud._on_sleep_pressed()
+	await _wait_for_day_or_finish(manager, 5.0)
+	manager.introduce("kabir", "meera")
+	start_ms = Time.get_ticks_msec()
+	hud._on_sleep_pressed()
+	var ripple_completed := await _wait_for_day_or_finish(manager, 5.0)
+	var elapsed_ripple := float(Time.get_ticks_msec() - start_ms) / 1000.0
+	state = manager.get_view_state()
+	var has_arjun_meera := false
+	for edge in state["friendships"]:
+		if edge["a"] == "arjun" and edge["b"] == "meera":
+			has_arjun_meera = true
+	_check(ripple_completed and state["day"] == 5 and has_arjun_meera, "night with ripple completes through UI lifecycle and applies arjun-meera ripple")
+	_check(elapsed_ripple >= 1.5 and elapsed_ripple < 5.0, "night with ripple completes in normal duration (%.2fs) without 30s timeout" % elapsed_ripple)
+
+	# 3. Restart invalidation while night animation is pending
+	hud._on_sleep_pressed()
+	await process_frame
+	var pending_token: int = hud._night_generation
+	manager.start_game()
+	await process_frame
+	hud._finish_night_sequence(pending_token)
+	hud._on_sleep_pressed()
+	await process_frame
+	hud._finish_night_sequence(pending_token)
+	state = manager.get_view_state()
+	_check(state["phase"] == "NIGHT" and state["day"] == 1, "stale callback from restarted game cannot advance subsequent night")
+	var second_ok := await _wait_for_day_or_finish(manager, 5.0)
+	_check(second_ok and manager.get_view_state()["day"] == 2, "current night after restart still completes normally through UI")
+
+	# 4. Timeout followed by delayed visual callback cannot advance a later night
+	hud._on_sleep_pressed()
+	await process_frame
+	var timed_out_token: int = hud._night_generation
+	_check(manager.complete_night(), "simulated timeout completes active night")
+	await process_frame
+	hud._finish_night_sequence(timed_out_token)
+	_check(manager.get_view_state()["day"] == 3 and manager.get_view_state()["phase"] == "DAY", "delayed callback after timeout does not double-advance day")
+	hud._on_sleep_pressed()
+	await process_frame
+	hud._finish_night_sequence(timed_out_token)
+	_check(manager.get_view_state()["phase"] == "NIGHT" and manager.get_view_state()["day"] == 3, "delayed callback after timeout cannot advance a subsequent night")
+	await _wait_for_day_or_finish(manager, 5.0)
+
+func _wait_for_day_or_finish(manager: Node, max_seconds: float) -> bool:
+	var deadline := Time.get_ticks_msec() + int(max_seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		var phase := str(manager.get_view_state()["phase"])
+		if phase != "NIGHT":
+			return true
+		await process_frame
+	return false
